@@ -1,0 +1,512 @@
+﻿/* Feed-only campus social design. */
+.feed-page {
+  --bg: #f0f3f8;
+  --text: #17243b;
+  --muted: #617087;
+  --border: #dfe5ee;
+  --accent: #0866bd;
+  --accent-hover: #064f94;
+  --accent-soft: #e7f1ff;
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+.feed-page [hidden] {
+  display: none !important;
+}
+.feed-page a,
+.feed-page button {
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+.feed-page a:focus-visible,
+.feed-page button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+.feed-page .skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 10;
+  padding: 0.75rem 1rem;
+  background: white;
+  border-radius: 8px;
+}
+.feed-page .skip-link:focus {
+  top: 1rem;
+}
+.feed-page .site-header {
+  background: white;
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 8px #152a4510;
+}
+.feed-page .site-header .inner {
+  max-width: 1160px;
+  padding: 0.85rem 2rem;
+  gap: 1rem;
+}
+.feed-page .site-header .brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--text);
+  font-size: 1.1rem;
+  letter-spacing: -0.4px;
+}
+.feed-page .brand-mark {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: white;
+  border-radius: 12px;
+  font-size: 1.65rem;
+  line-height: 1;
+}
+.feed-page .nav {
+  gap: 0.4rem;
+  min-width: 0;
+}
+.feed-page .site-header .nav a,
+.feed-page .site-header .btn-link {
+  padding: 0.5rem 0.8rem;
+  color: #4e607a;
+  font-weight: 600;
+  font-size: 0.85rem;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.feed-page .site-header .nav a:hover,
+.feed-page .site-header .btn-link:hover,
+.feed-page .site-header .nav a[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  text-decoration: none;
+}
+.feed-page .campus-layout {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 2.5rem 2rem 4rem;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 650px);
+  justify-content: center;
+  align-items: start;
+  gap: 2.5rem;
+}
+.feed-page main {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.feed-page .campus-sidebar {
+  position: sticky;
+  top: 2rem;
+  min-width: 0;
+}
+.feed-page .sidebar-eyebrow,
+.feed-page .eyebrow {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+  color: var(--muted);
+  margin: 0 0 1.1rem;
+}
+.feed-page .campus-shortcuts {
+  display: grid;
+  gap: 0.4rem;
+}
+.feed-page .campus-shortcuts a {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.75rem 0.9rem;
+  color: #4d5d75;
+  border-radius: 10px;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.feed-page .campus-shortcuts a:hover {
+  background: #e5ebf4;
+}
+.feed-page .campus-shortcuts a[aria-current='page'] {
+  background: #dfecff;
+  color: #075ba8;
+}
+.feed-page .shortcut-icon {
+  font-size: 1.35rem;
+  width: 24px;
+  text-align: center;
+}
+.feed-page .sidebar-note {
+  margin-top: 2.3rem;
+  padding: 1.25rem 0.9rem;
+  border-top: 1px solid #d5dfec;
+}
+.feed-page .note-spark {
+  color: var(--accent);
+  font-size: 1.75rem;
+}
+.feed-page .sidebar-note h2 {
+  font-size: 1rem;
+  margin-top: 0.65rem;
+}
+.feed-page .sidebar-note p {
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.feed-page .sidebar-note a {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.feed-page .sidebar-note a:hover {
+  text-decoration: underline;
+}
+.feed-page .sidebar-footer {
+  padding: 0 0.9rem;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.feed-page .feed-heading {
+  margin-bottom: 1.65rem;
+}
+.feed-page .feed-heading .eyebrow {
+  color: var(--accent);
+  margin-bottom: 0.6rem;
+}
+.feed-page .feed-heading h1 {
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  letter-spacing: -1.5px;
+  font-weight: 800;
+}
+.feed-page .feed-heading > p:last-child {
+  margin: 0.65rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.feed-page .planning-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1.3rem;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 3px 12px #18385d05;
+  margin-bottom: 2rem;
+}
+.feed-page .planning-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 1.7rem;
+  flex-shrink: 0;
+}
+.feed-page .planning-card > div {
+  flex: 1;
+  min-width: 150px;
+}
+.feed-page .planning-card h2 {
+  font-size: 1rem;
+  margin: 0 0 0.25rem;
+}
+.feed-page .planning-card p {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin: 0;
+}
+.feed-page .btn {
+  border-radius: 8px;
+  font-size: 0.82rem;
+  padding: 0.6rem 0.9rem;
+}
+.feed-page .feed-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+.feed-page .feed-section-heading h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.feed-page .feed-label {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.feed-page .toolbar {
+  align-items: center;
+  margin-bottom: 0.8rem;
+}
+.feed-page .toolbar input {
+  background: #fff;
+  border-radius: 9px;
+  font-size: 0.85rem;
+  padding: 0.7rem 0.9rem;
+}
+.feed-page .toolbar .btn-secondary {
+  color: var(--accent);
+  background: white;
+}
+.feed-page .toolbar .btn-secondary:hover {
+  background: var(--accent-soft);
+}
+.feed-page #clear-search {
+  font-size: 0.8rem;
+  padding: 0.6rem 0.3rem;
+}
+.feed-page .feed-status {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin: 0.6rem 0 1rem;
+}
+.feed-page .feed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem;
+}
+.feed-page .feed > .activity-card {
+  display: block;
+  padding: 0;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 2px 5px #10234206;
+  min-width: 0;
+}
+.feed-page .activity-host {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  padding: 1.25rem 1.4rem 0;
+}
+.feed-page .host-initial {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e3edff;
+  color: #2261ad;
+  font-size: 1rem;
+  font-weight: 750;
+}
+.feed-page .host-copy {
+  min-width: 0;
+}
+.feed-page .host-name {
+  display: block;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.feed-page .host-caption {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.feed-page .activity-body {
+  padding: 1.1rem 1.4rem 1.2rem;
+}
+.feed-page .activity-card h2 {
+  font-size: 1.35rem;
+  letter-spacing: -0.4px;
+  line-height: 1.35;
+  margin: 0 0 0.65rem;
+}
+.feed-page .activity-card h2 a {
+  color: var(--text);
+}
+.feed-page .activity-card .activity-description {
+  font-size: 0.9rem;
+  color: #4d5b70;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  margin: 0 0 1.1rem;
+}
+.feed-page .activity-schedule {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem;
+  border-radius: 10px;
+  background: #f5f8fd;
+}
+.feed-page .date-badge {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 50px;
+  min-height: 56px;
+  flex-shrink: 0;
+  background: white;
+  color: var(--accent);
+  border: 1px solid #dbe7f8;
+  border-radius: 9px;
+}
+.feed-page .date-month {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+.feed-page .date-day {
+  font-size: 1.4rem;
+  line-height: 1.3;
+  font-weight: 800;
+}
+.feed-page .schedule-copy {
+  min-width: 0;
+}
+.feed-page .schedule-copy time {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.feed-page .activity-card .activity-location {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.25rem 0 0;
+}
+.feed-page .activity-footer {
+  border-top: 1px solid #e9edf3;
+  padding: 0.7rem 1.4rem;
+  display: flex;
+  justify-content: flex-end;
+}
+.feed-page .activity-footer a {
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 0.4rem 0.65rem;
+  border-radius: 7px;
+}
+.feed-page .activity-footer a:hover {
+  background: var(--accent-soft);
+}
+.feed-page .activity-footer span {
+  margin-left: 0.55rem;
+}
+.feed-page .empty-state {
+  border: 1px dashed #c6d4e7;
+  box-shadow: none;
+}
+.feed-page .empty-state h3 {
+  color: var(--text);
+  font-size: 1.1rem;
+  margin-top: 0.75rem;
+}
+.feed-page .empty-state p {
+  font-size: 0.9rem;
+}
+.feed-page .empty-icon {
+  color: var(--accent);
+  font-size: 2rem;
+}
+@media (max-width: 900px) {
+  .feed-page .campus-layout {
+    grid-template-columns: 180px minmax(0, 650px);
+    gap: 1.5rem;
+    padding: 2rem 1.25rem 3rem;
+  }
+  .feed-page .sidebar-eyebrow {
+    font-size: 0.55rem;
+    letter-spacing: 1px;
+  }
+  .feed-page .campus-shortcuts a {
+    padding: 0.7rem 0.5rem;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+  }
+  .feed-page .planning-card > .btn {
+    margin-left: auto;
+  }
+}
+@media (max-width: 700px) {
+  .feed-page .campus-sidebar {
+    display: none;
+  }
+  .feed-page .campus-layout {
+    display: block;
+    max-width: 690px;
+    padding: 1.75rem 1rem 3rem;
+  }
+  .feed-page .site-header .inner {
+    padding: 0.75rem 1rem;
+  }
+  .feed-page .site-header .brand {
+    font-size: 1rem;
+  }
+  .feed-page .brand-mark {
+    width: 32px;
+    height: 32px;
+    font-size: 1.4rem;
+    border-radius: 10px;
+  }
+  .feed-page .nav {
+    flex-wrap: wrap;
+    gap: 0.1rem;
+  }
+  .feed-page .site-header .nav a,
+  .feed-page .site-header .btn-link {
+    font-size: 0.78rem;
+    padding: 0.5rem;
+  }
+}
+@media (max-width: 420px) {
+  .feed-page .site-header .inner {
+    gap: 0.6rem;
+  }
+  .feed-page .feed-heading h1 {
+    letter-spacing: -1px;
+  }
+  .feed-page .feed-heading > p:last-child {
+    font-size: 0.85rem;
+  }
+  .feed-page .planning-card {
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+  .feed-page .planning-card > .btn {
+    margin-left: 0;
+    width: 100%;
+  }
+  .feed-page .feed-label {
+    display: none;
+  }
+  .feed-page .activity-host {
+    padding: 1rem 1rem 0;
+  }
+  .feed-page .activity-body {
+    padding: 1rem;
+  }
+  .feed-page .activity-footer {
+    padding: 0.65rem 1rem;
+  }
+  .feed-page .toolbar {
+    flex-wrap: wrap;
+  }
+  .feed-page .toolbar input {
+    flex-basis: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feed-page a,
+  .feed-page button {
+    transition: none;
+  }
+}

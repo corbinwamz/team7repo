@@ -1,63 +1,98 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Activity Feed · Campus Activities</title>
     <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/feed.css" />
     <script src="js/nav.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/feed.js" defer></script>
   </head>
-  <body>
+  <body class="feed-page">
+    <a class="skip-link" href="#main-content">Skip to feed</a>
     <header class="site-header">
       <div class="inner">
-        <a class="brand" href="index.html">Campus Activities</a>
+        <a class="brand" href="index.html"
+          ><span class="brand-mark" aria-hidden="true">c.</span> Campus Activities</a
+        >
         <nav class="nav" aria-label="Main">
           <a href="index.html" aria-current="page">Feed</a>
-          <a href="activity-new.html">Create</a>
-          <a href="profile.html">Profile</a>
           <a href="login.html">Log in</a>
           <a href="register.html">Register</a>
         </nav>
       </div>
     </header>
-
-    <main>
-      <div class="page-head">
-        <div>
-          <h1>Find your next campus adventure</h1>
-          <p class="muted">Meet people, discover events, and get involved.</p>
+    <div class="campus-layout">
+      <aside class="campus-sidebar" aria-label="Campus shortcuts">
+        <p class="sidebar-eyebrow">YOUR CAMPUS, CONNECTED</p>
+        <nav class="campus-shortcuts" aria-label="Explore">
+          <a href="index.html" aria-current="page"
+            ><span class="shortcut-icon" aria-hidden="true">⌂</span> Campus feed</a
+          >
+          <a href="activity-new.html"
+            ><span class="shortcut-icon" aria-hidden="true">+</span> Create an activity</a
+          >
+          <a href="profile.html"
+            ><span class="shortcut-icon" aria-hidden="true">◎</span> My profile</a
+          >
+        </nav>
+        <div class="sidebar-note">
+          <span class="note-spark" aria-hidden="true">✦</span>
+          <h2>Good plans start here.</h2>
+          <p>A study break. A pickup game. Your next favorite people.</p>
+          <a href="activity-new.html"
+            >Make something happen <span aria-hidden="true">↗</span></a
+          >
         </div>
-        <a class="btn" href="activity-new.html">+ New activity</a>
-      </div>
-
-      <form class="toolbar" id="search-form" role="search">
-        <input
-          type="search"
-          name="q"
-          placeholder="Search activities"
-          aria-label="Search activities"
-        />
-        <button class="btn btn-secondary" type="submit">Search</button>
-        <button class="btn btn-secondary" id="clear-search" type="button">
-          Clear
-        </button>
-      </form>
-
-      <div class="alert" id="feed-error" role="alert"></div>
-
-      <p class="muted small">Search the campus activity feed.</p>
-      <!-- Activity cards are rendered by js/feed.js. -->
-      <div class="feed" id="activity-feed"></div>
-
-      <!-- Show when the feed is empty. -->
-      <div class="card empty-state" id="feed-empty" hidden>
-        <p>No activities yet.</p>
-        <a class="btn" href="activity-new.html">Create the first one</a>
-      </div>
-    </main>
-
-    <footer class="site-footer">Campus Activities · Team 7</footer>
+        <p class="sidebar-footer">Campus Activities · Team 7</p>
+      </aside>
+      <main id="main-content" tabindex="-1">
+        <div class="feed-heading">
+          <p class="eyebrow">A LITTLE MORE CAMPUS LIFE</p>
+          <h1>Find your people.</h1>
+          <p>See what's happening. Show up. Make a memory.</p>
+        </div>
+        <section class="planning-card" aria-labelledby="planning-title">
+          <span class="planning-icon" aria-hidden="true">+</span>
+          <div>
+            <h2 id="planning-title">Planning something?</h2>
+            <p>There's probably someone who'd love to join.</p>
+          </div>
+          <a class="btn" href="activity-new.html">Create activity</a>
+        </section>
+        <section class="feed-section" aria-labelledby="feed-title">
+          <div class="feed-section-heading">
+            <h2 id="feed-title">Campus feed</h2>
+            <span class="feed-label">Made for getting together</span>
+          </div>
+          <form class="toolbar" id="search-form" role="search">
+            <input
+              type="search"
+              name="q"
+              placeholder="Find your next plan"
+              aria-label="Search activities"
+            />
+            <button class="btn btn-secondary" type="submit">Search</button>
+            <button class="btn-link" id="clear-search" type="button">Clear</button>
+          </form>
+          <div class="alert" id="feed-error" role="alert"></div>
+          <p class="feed-status" id="feed-status" role="status">Loading activities…</p>
+          <div class="feed" id="activity-feed" aria-busy="true"></div>
+          <div class="card empty-state" id="feed-empty" hidden>
+            <span class="empty-icon" aria-hidden="true">✦</span>
+            <h3>A little quiet here</h3>
+            <p>No activities yet.</p>
+            <a class="btn" href="activity-new.html">Create the first one</a>
+          </div>
+          <noscript
+            ><p class="card">
+              Enable JavaScript to browse and search campus activities.
+            </p></noscript
+          >
+        </section>
+      </main>
+    </div>
   </body>
 </html>

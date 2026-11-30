@@ -11,7 +11,11 @@ describe('activity model database contract', () => {
   });
 
   test('list returns activities ordered by start time', async () => {
-    db.query.mockResolvedValue({ rows: [{ id: 1 }, { id: 2 }] });
+    const rows = [
+      { id: 1, creatorUsername: 'student', creatorName: 'Test Student' },
+      { id: 2, creatorUsername: 'wolf', creatorName: 'Alex Wolf' },
+    ];
+    db.query.mockResolvedValue({ rows });
 
     const activities = await Activity.list();
 
@@ -19,9 +23,13 @@ describe('activity model database contract', () => {
     expect(sql).toContain('FROM activities a');
     expect(sql).toContain('JOIN users u');
     expect(sql).toContain('LEFT JOIN attendance att');
+    expect(sql).toContain('u.username AS "creatorUsername"');
+    expect(sql).toContain('u.name AS "creatorName"');
+    expect(sql).toContain('GROUP BY a.id, u.username, u.name');
+    expect(sql).not.toMatch(/contact|password_hash/);
     expect(sql).toContain('ORDER BY a.starts_at ASC');
     expect(params).toEqual([]);
-    expect(activities).toEqual([{ id: 1 }, { id: 2 }]);
+    expect(activities).toEqual(rows);
   });
 
   test('list applies parameterized search filters', async () => {
@@ -44,15 +52,23 @@ describe('activity model database contract', () => {
 
   test('findById uses a parameterized activity ID', async () => {
     db.query.mockResolvedValue({
-      rows: [{ id: 7, creatorId: 3, creatorUsername: 'student' }],
+      rows: [
+        { id: 7, creatorId: 3, creatorUsername: 'student', creatorName: 'Test Student' },
+      ],
     });
 
     const activity = await Activity.findById(7);
 
     const [sql, params] = db.query.mock.calls[0];
     expect(sql).toContain('WHERE a.id = $1');
+    expect(sql).toContain('u.username AS "creatorUsername"');
+    expect(sql).toContain('u.name AS "creatorName"');
+    expect(sql).toContain('GROUP BY a.id, u.username, u.name');
+    expect(sql).not.toMatch(/contact|password_hash/);
     expect(params).toEqual([7]);
     expect(activity.id).toBe(7);
+    expect(activity.creatorName).toBe('Test Student');
+    expect(activity.creatorUsername).toBe('student');
   });
 
   test('create inserts into the activities schema with parameterized values', async () => {

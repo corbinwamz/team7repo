@@ -44,12 +44,7 @@ function createTestApp() {
     activityValidation,
     updateActivity,
   );
-  app.delete(
-    '/activities/:id',
-    requireAuth,
-    activityIdValidation,
-    deleteActivity,
-  );
+  app.delete('/activities/:id', requireAuth, activityIdValidation, deleteActivity);
 
   return app;
 }
@@ -77,6 +72,7 @@ describe('activity controller', () => {
         id: 1,
         creatorId: 3,
         creatorUsername: 'student',
+        creatorName: 'Test Student',
         title: 'Robotics Club',
         goingCount: 4,
       },
@@ -86,6 +82,10 @@ describe('activity controller', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.activities).toHaveLength(1);
+    expect(res.body.activities[0]).toMatchObject({
+      creatorUsername: 'student',
+      creatorName: 'Test Student',
+    });
     expect(Activity.list).toHaveBeenCalledTimes(1);
     expect(Activity.list).toHaveBeenCalledWith({});
   });
@@ -215,6 +215,7 @@ describe('activity controller', () => {
       id: 12,
       creatorId: 42,
       creatorUsername: 'student',
+      creatorName: 'Test Student',
       goingCount: 2,
     });
     Activity.update.mockResolvedValue({
@@ -231,6 +232,7 @@ describe('activity controller', () => {
     expect(res.status).toBe(200);
     expect(Activity.update).toHaveBeenCalledWith(12, validActivity);
     expect(res.body.activity.creatorUsername).toBe('student');
+    expect(res.body.activity.creatorName).toBe('Test Student');
     expect(res.body.activity.goingCount).toBe(2);
   });
 
@@ -240,9 +242,7 @@ describe('activity controller', () => {
       creatorId: 7,
     });
 
-    const res = await request(app)
-      .delete('/activities/12')
-      .set('x-test-user-id', '42');
+    const res = await request(app).delete('/activities/12').set('x-test-user-id', '42');
 
     expect(res.status).toBe(403);
     expect(Activity.deleteById).not.toHaveBeenCalled();
@@ -255,9 +255,7 @@ describe('activity controller', () => {
     });
     Activity.deleteById.mockResolvedValue({ id: 12 });
 
-    const res = await request(app)
-      .delete('/activities/12')
-      .set('x-test-user-id', '42');
+    const res = await request(app).delete('/activities/12').set('x-test-user-id', '42');
 
     expect(res.status).toBe(204);
     expect(Activity.deleteById).toHaveBeenCalledWith(12);

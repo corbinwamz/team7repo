@@ -10,7 +10,7 @@ describe('comment model database contract', () => {
     jest.clearAllMocks();
   });
 
-  test('listByActivity returns comments with author usernames in chronological order', async () => {
+  test('listByActivity returns author names and usernames in chronological order', async () => {
     db.query.mockResolvedValue({
       rows: [
         {
@@ -18,6 +18,7 @@ describe('comment model database contract', () => {
           activityId: 9,
           authorId: 2,
           authorUsername: 'student',
+          authorName: 'Test Student',
           message: 'First',
         },
       ],
@@ -28,15 +29,18 @@ describe('comment model database contract', () => {
     const [sql, params] = db.query.mock.calls[0];
     expect(sql).toContain('FROM comments c');
     expect(sql).toContain('JOIN users u');
+    expect(sql).toContain('u.username AS "authorUsername"');
+    expect(sql).toContain('u.name AS "authorName"');
     expect(sql).toContain('u.avatar_url AS "authorAvatarUrl"');
     expect(sql).not.toMatch(/contact|password_hash/);
     expect(sql).toContain('c.activity_id = $1');
     expect(sql).toContain('ORDER BY c.created_at ASC, c.id ASC');
     expect(params).toEqual([9]);
     expect(comments[0].authorUsername).toBe('student');
+    expect(comments[0].authorName).toBe('Test Student');
   });
 
-  test('create inserts a parameterized comment and returns the author username', async () => {
+  test('create inserts a parameterized comment and returns author name and username', async () => {
     db.query.mockResolvedValue({
       rows: [
         {
@@ -44,6 +48,7 @@ describe('comment model database contract', () => {
           activityId: 9,
           authorId: 4,
           authorUsername: 'wolf',
+          authorName: 'Alex Wolf',
           message: 'See you there.',
         },
       ],
@@ -57,11 +62,14 @@ describe('comment model database contract', () => {
 
     const [sql, params] = db.query.mock.calls[0];
     expect(sql).toContain('INSERT INTO comments');
+    expect(sql).toContain('u.username AS "authorUsername"');
+    expect(sql).toContain('u.name AS "authorName"');
     expect(sql).toContain('u.avatar_url AS "authorAvatarUrl"');
     expect(sql).not.toMatch(/contact|password_hash/);
     expect(sql).toContain('JOIN users u');
     expect(params).toEqual([9, 4, 'See you there.']);
     expect(comment.authorUsername).toBe('wolf');
+    expect(comment.authorName).toBe('Alex Wolf');
   });
 });
 

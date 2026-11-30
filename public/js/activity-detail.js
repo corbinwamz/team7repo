@@ -49,7 +49,8 @@
     title.textContent = activity.title;
     when.textContent = api.formatDate(activity.startsAt);
     location.textContent = activity.location;
-    host.textContent = activity.creatorUsername || 'Unknown host';
+    host.textContent =
+      activity.creatorName?.trim() || activity.creatorUsername?.trim() || 'Unknown host';
     description.textContent = activity.description;
 
     editLink.href = `activity-edit.html?id=${encodeURIComponent(activity.id)}`;
@@ -89,6 +90,7 @@
   function renderComments(comments) {
     const nodes = new Map();
     const rendered = comments.map((comment) => {
+      const authorName = comment.authorName?.trim() || comment.authorUsername?.trim();
       const li = document.createElement('li');
       li.className = 'comment';
 
@@ -97,8 +99,7 @@
 
       const initial = document.createElement('span');
       initial.className = 'comment-avatar comment-avatar-initial';
-      initial.textContent =
-        comment.authorUsername?.trim()?.charAt(0)?.toUpperCase() || '?';
+      initial.textContent = authorName?.charAt(0)?.toUpperCase() || '?';
       initial.setAttribute('aria-hidden', 'true');
       if (comment.authorAvatarUrl) {
         const avatar = document.createElement('img');
@@ -116,7 +117,7 @@
       head.append(initial);
 
       const author = document.createElement('strong');
-      author.textContent = comment.authorUsername;
+      author.textContent = authorName || 'Unknown author';
 
       const timestamp = document.createElement('span');
       timestamp.className = 'muted small';
@@ -229,6 +230,7 @@
       reply.type = 'button';
       reply.className = 'btn-link comment-reply';
       reply.textContent = 'Reply';
+      reply.setAttribute('aria-label', `Reply to ${authorName || 'Unknown author'}`);
       reply.addEventListener('click', () => {
         if (!currentUser) {
           goToLogin();
@@ -238,7 +240,7 @@
         const form = document.createElement('form');
         form.className = 'comment-edit-form';
         const label = document.createElement('label');
-        label.textContent = `Reply to @${comment.authorUsername}`;
+        label.textContent = `Reply to ${authorName || 'Unknown author'}`;
         const input = document.createElement('textarea');
         input.required = true;
         input.maxLength = 2000;

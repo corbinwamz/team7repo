@@ -288,15 +288,25 @@ describeDatabase('core PostgreSQL integration', () => {
         authorId: user.id,
         message: 'See you there!',
       });
+      expect(comment).toMatchObject({
+        authorUsername: 'student',
+        authorName: 'Test Student',
+      });
       expect(await User.findByUsername('student')).toMatchObject({ id: user.id });
       expect(await Activity.findById(activity.id)).toMatchObject({
         creatorId: user.id,
         creatorUsername: 'student',
+        creatorName: 'Test Student',
         title: 'Campus games',
         goingCount: 1,
       });
       expect(await Activity.list()).toEqual([
-        expect.objectContaining({ id: activity.id, goingCount: 1 }),
+        expect.objectContaining({
+          id: activity.id,
+          creatorUsername: 'student',
+          creatorName: 'Test Student',
+          goingCount: 1,
+        }),
       ]);
       expect(await Attendance.listByActivity(activity.id)).toEqual([
         expect.objectContaining({ userId: user.id, username: 'student' }),
@@ -310,6 +320,7 @@ describeDatabase('core PostgreSQL integration', () => {
           activityId: activity.id,
           authorId: user.id,
           authorUsername: 'student',
+          authorName: 'Test Student',
           message: 'See you there!',
         }),
       ]);

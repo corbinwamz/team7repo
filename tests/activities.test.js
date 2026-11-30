@@ -22,6 +22,7 @@ const activity = {
   id: 12,
   creatorId: 42,
   creatorUsername: 'student',
+  creatorName: 'Test Student',
   ...input,
   latitude: null,
   longitude: null,

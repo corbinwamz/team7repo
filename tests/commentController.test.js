@@ -49,6 +49,7 @@ describe('comment routes and controller', () => {
           activityId: 9,
           authorId: 4,
           authorUsername: 'wolf',
+          authorName: 'Alex Wolf',
           authorAvatarUrl: avatarUrl,
           message: 'See you there.',
         },
@@ -59,6 +60,7 @@ describe('comment routes and controller', () => {
       expect(res.status).toBe(200);
       expect(res.body.comments).toHaveLength(1);
       expect(res.body.comments[0].authorUsername).toBe('wolf');
+      expect(res.body.comments[0].authorName).toBe('Alex Wolf');
       expect(res.body.comments[0].authorAvatarUrl).toBe(avatarUrl);
       expect(Comment.listByActivity).toHaveBeenCalledWith(9);
     },
@@ -92,6 +94,7 @@ describe('comment routes and controller', () => {
         activityId: 9,
         authorId: 4,
         authorUsername: 'wolf',
+        authorName: 'Alex Wolf',
         authorAvatarUrl: avatarUrl,
         message: 'See you there.',
       });
@@ -103,6 +106,7 @@ describe('comment routes and controller', () => {
           message: '  See you there.  ',
           authorId: 99,
           authorUsername: 'imposter',
+          authorName: 'Imposter Name',
           authorAvatarUrl: 'https://example.com/imposter.jpg',
           avatarUrl: 'https://example.com/imposter.jpg',
         });
@@ -114,6 +118,7 @@ describe('comment routes and controller', () => {
         message: 'See you there.',
       });
       expect(res.body.comment.authorUsername).toBe('wolf');
+      expect(res.body.comment.authorName).toBe('Alex Wolf');
       expect(res.body.comment.authorAvatarUrl).toBe(avatarUrl);
     },
   );

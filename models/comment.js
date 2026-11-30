@@ -7,6 +7,7 @@ async function listByActivity(activityId) {
        c.activity_id AS "activityId",
        c.author_id AS "authorId",
        u.username AS "authorUsername",
+       u.name AS "authorName",
        u.avatar_url AS "authorAvatarUrl",
        c.parent_id AS "parentId",
        c.message,
@@ -33,6 +34,7 @@ async function create({ activityId, authorId, message }) {
        inserted.activity_id AS "activityId",
        inserted.author_id AS "authorId",
        u.username AS "authorUsername",
+       u.name AS "authorName",
        u.avatar_url AS "authorAvatarUrl",
        inserted.message,
        inserted.created_at AS "createdAt"
