@@ -5,6 +5,8 @@
   const form = document.querySelector('#activity-edit-form');
   const errorBox = document.querySelector('#activity-error');
   const submitButton = form.querySelector('button[type="submit"]');
+  let originalStartsAt = null;
+  let originalLocalStartsAt = '';
 
   LocationPicker.init({
     form,
@@ -50,7 +52,9 @@
       }
 
       form.elements.title.value = activity.title;
-      form.elements.startsAt.value = toLocalDateTime(activity.startsAt);
+      originalStartsAt = activity.startsAt;
+      originalLocalStartsAt = toLocalDateTime(activity.startsAt);
+      form.elements.startsAt.value = originalLocalStartsAt;
       form.elements.location.value = activity.location;
       form.elements.description.value = activity.description;
       form.elements.latitude.value = activity.latitude ?? '';
@@ -77,16 +81,21 @@
     submitButton.disabled = true;
     submitButton.textContent = 'Saving…';
 
-    const payload = {
-      title: form.elements.title.value.trim(),
-      startsAt: form.elements.startsAt.value,
-      location: form.elements.location.value.trim(),
-      description: form.elements.description.value.trim(),
-      latitude: optionalNumber(form.elements.latitude.value),
-      longitude: optionalNumber(form.elements.longitude.value),
-    };
-
     try {
+      const localStartsAt = form.elements.startsAt.value;
+      const payload = {
+        title: form.elements.title.value.trim(),
+        // Keep precision and the selected DST occurrence when only other fields change.
+        startsAt:
+          originalStartsAt && localStartsAt === originalLocalStartsAt
+            ? originalStartsAt
+            : new Date(localStartsAt).toISOString(),
+        location: form.elements.location.value.trim(),
+        description: form.elements.description.value.trim(),
+        latitude: optionalNumber(form.elements.latitude.value),
+        longitude: optionalNumber(form.elements.longitude.value),
+      };
+
       await api.putJson(`/activities/${activityId}`, payload);
       globalThis.location.assign(`activity.html?id=${encodeURIComponent(activityId)}`);
     } catch (error) {

@@ -19,6 +19,9 @@ const searchValidation = [
     .withMessage('Location must be 200 characters or fewer'),
   query('from')
     .optional()
+    .isString()
+    .withMessage('From must be a single date')
+    .bail()
     .matches(/^\d{4}-\d{2}-\d{2}$/)
     .withMessage('From must be a date in YYYY-MM-DD format')
     .bail()
@@ -26,6 +29,9 @@ const searchValidation = [
     .withMessage('From must be a valid date'),
   query('to')
     .optional()
+    .isString()
+    .withMessage('To must be a single date')
+    .bail()
     .matches(/^\d{4}-\d{2}-\d{2}$/)
     .withMessage('To must be a date in YYYY-MM-DD format')
     .bail()

@@ -8,6 +8,7 @@
   const emptyState = document.querySelector('#feed-empty');
   const emptyMessage = emptyState.querySelector('p');
   const error = document.querySelector('#feed-error');
+  let latestRequest = 0;
 
   function setError(message = '') {
     error.textContent = message;
@@ -44,11 +45,11 @@
     return article;
   }
 
-  function renderActivities(activities) {
+  function renderActivities(activities, query) {
     feed.replaceChildren(...activities.map(createActivityCard));
     feed.hidden = activities.length === 0;
     emptyState.hidden = activities.length !== 0;
-    emptyMessage.textContent = searchInput.value.trim()
+    emptyMessage.textContent = query
       ? 'No activities match your search.'
       : 'No activities yet.';
   }
@@ -64,15 +65,22 @@
   }
 
   async function loadActivities() {
+    const request = ++latestRequest;
     setError();
     feed.replaceChildren();
+    feed.hidden = false;
+    emptyState.hidden = true;
 
     const url = getSearchUrl();
+    const query = url.searchParams.get('q') || '';
     try {
       const data = await api.getJson(`/activities${url.search}`);
-      renderActivities(Array.isArray(data.activities) ? data.activities : []);
+      if (request !== latestRequest) return;
+      renderActivities(Array.isArray(data.activities) ? data.activities : [], query);
     } catch {
-      renderActivities([]);
+      if (request !== latestRequest) return;
+      feed.hidden = true;
+      emptyState.hidden = true;
       setError('Unable to load activities. Please try again.');
     }
   }

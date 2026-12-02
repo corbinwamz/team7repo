@@ -1,6 +1,5 @@
 const PLACES_SEARCH_ENDPOINT = 'https://places.googleapis.com/v1/places:searchText';
-const PLACES_FIELD_MASK =
-  'places.displayName,places.formattedAddress,places.location';
+const PLACES_FIELD_MASK = 'places.displayName,places.formattedAddress,places.location';
 
 const REXBURG_SEARCH_BIAS = Object.freeze({
   latitude: 43.826,
@@ -45,10 +44,12 @@ function normalizeSearchQuery(value) {
     );
   }
 
-  if ([...query].some((character) => {
-    const code = character.charCodeAt(0);
-    return code <= 31 || code === 127;
-  })) {
+  if (
+    [...query].some((character) => {
+      const code = character.charCodeAt(0);
+      return code <= 31 || code === 127;
+    })
+  ) {
     throw new PlaceSearchParameterError('Search query contains invalid characters');
   }
 
@@ -93,10 +94,22 @@ function buildPlaceSearchRequest({ apiKey, query }) {
 }
 
 function isFiniteCoordinate(value, min, max) {
-  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+  return (
+    typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
+  );
 }
 
 function normalizePlacesResponse(payload) {
+  // Google's protobuf JSON omits an empty repeated places field.
+  if (
+    payload &&
+    typeof payload === 'object' &&
+    !Array.isArray(payload) &&
+    Object.keys(payload).length === 0
+  ) {
+    return [];
+  }
+
   if (!payload || !Array.isArray(payload.places)) {
     throw new PlaceSearchProviderError('Location search returned an invalid response');
   }
