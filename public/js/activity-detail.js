@@ -79,7 +79,7 @@
     attendeeList.replaceChildren(
       ...(attendance.attendees || []).map((attendee) => {
         const li = document.createElement('li');
-        li.textContent = attendee.username;
+        li.textContent = attendee.name?.trim() || 'Unknown attendee';
         return li;
       }),
     );

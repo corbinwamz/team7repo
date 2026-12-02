@@ -10,9 +10,9 @@ describe('attendance model database contract', () => {
     jest.clearAllMocks();
   });
 
-  test('listByActivity returns only users currently going', async () => {
+  test('listByActivity returns account names for users currently going', async () => {
     db.query.mockResolvedValue({
-      rows: [{ userId: 2, username: 'student' }],
+      rows: [{ userId: 2, username: 'student', name: 'Jordan Kim' }],
     });
 
     const attendees = await Attendance.listByActivity(9);
@@ -20,10 +20,12 @@ describe('attendance model database contract', () => {
     const [sql, params] = db.query.mock.calls[0];
     expect(sql).toContain('FROM attendance att');
     expect(sql).toContain('JOIN users u');
+    expect(sql).toContain('u.name,');
+    expect(sql).toContain('ORDER BY lower(u.name) ASC, u.id ASC');
     expect(sql).toContain("att.status = 'going'");
     expect(sql).toContain('att.activity_id = $1');
     expect(params).toEqual([9]);
-    expect(attendees).toEqual([{ userId: 2, username: 'student' }]);
+    expect(attendees).toEqual([{ userId: 2, username: 'student', name: 'Jordan Kim' }]);
   });
 
   test('setGoing upserts attendance without creating duplicate rows', async () => {
