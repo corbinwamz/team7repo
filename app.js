@@ -49,7 +49,15 @@ function createApp() {
       },
     }),
   );
-  app.use(express.static(path.join(__dirname, 'public')));
+  // Keep the feed outside the static root so filesystem aliases cannot expose it.
+  app.get(/^\/(?:index\.html)?$/i, (req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    if (!req.session?.userId) return res.redirect('/login.html');
+    return res.sendFile(path.join(__dirname, 'views', 'feed.html'), (err) => {
+      if (err) next(err);
+    });
+  });
+  app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
   app.use('/api/maps', mapsRouter());
   app.use(routes);

@@ -17,11 +17,39 @@
         <a class="brand" href="index.html"
           ><span class="brand-mark" aria-hidden="true">c.</span> Campus Activities</a
         >
-        <nav class="nav" aria-label="Main">
-          <a href="index.html" aria-current="page">Feed</a>
-          <a href="login.html">Log in</a>
-          <a href="register.html">Register</a>
-        </nav>
+        <div class="header-controls">
+          <form class="toolbar" id="search-form" role="search">
+            <div class="search-input-wrap">
+              <svg
+                class="search-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m15.5 15.5 4.5 4.5" stroke-linecap="round" />
+              </svg>
+              <input
+                type="search"
+                name="q"
+                placeholder="Find your next plan"
+                aria-label="Search activities"
+              />
+            </div>
+            <div class="search-actions">
+              <button class="btn btn-secondary" type="submit">Search</button>
+              <button class="btn-link" id="clear-search" type="button">Clear</button>
+            </div>
+          </form>
+          <nav class="nav" aria-label="Main">
+            <a href="index.html" aria-current="page">Feed</a>
+            <a href="login.html">Log in</a>
+            <a href="register.html">Register</a>
+          </nav>
+        </div>
       </div>
     </header>
     <div class="campus-layout">
@@ -67,16 +95,6 @@
             <h2 id="feed-title">Campus feed</h2>
             <span class="feed-label">Made for getting together</span>
           </div>
-          <form class="toolbar" id="search-form" role="search">
-            <input
-              type="search"
-              name="q"
-              placeholder="Find your next plan"
-              aria-label="Search activities"
-            />
-            <button class="btn btn-secondary" type="submit">Search</button>
-            <button class="btn-link" id="clear-search" type="button">Clear</button>
-          </form>
           <div class="alert" id="feed-error" role="alert"></div>
           <p class="feed-status" id="feed-status" role="status">Loading activities…</p>
           <div class="feed" id="activity-feed" aria-busy="true"></div>

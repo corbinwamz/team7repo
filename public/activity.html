@@ -5,15 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Activity · Campus Activities</title>
     <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/activity-pages.css" />
     <script src="js/nav.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/logout.js" defer></script>
     <script src="js/activity-detail.js" defer></script>
   </head>
-  <body>
+  <body class="activity-page detail-page">
+    <a class="skip-link" href="#main-content">Skip to activity</a>
     <header class="site-header">
       <div class="inner">
-        <a class="brand" href="index.html">Campus Activities</a>
+        <a class="brand" href="index.html"
+          ><span class="brand-mark" aria-hidden="true">c.</span> Campus Activities</a
+        >
         <nav class="nav" aria-label="Main">
           <a href="index.html">Feed</a>
           <a href="activity-new.html">Create</a>
@@ -26,8 +30,8 @@
     </header>
 
     <!-- URL: /activity.html?id=123  → GET /activities/123 -->
-    <main>
-      <p class="small"><a href="index.html">← Back to feed</a></p>
+    <main id="main-content" tabindex="-1">
+      <a class="back-link" href="index.html">← Back to feed</a>
 
       <div class="alert" id="activity-error" role="alert"></div>
 
@@ -35,6 +39,7 @@
         <!-- Left column: activity + discussion -->
         <div>
           <article class="card" id="activity-detail">
+            <p class="eyebrow">CAMPUS ACTIVITY</p>
             <h1 id="activity-title">Loading activity…</h1>
 
             <dl class="detail-meta">
@@ -46,7 +51,10 @@
               <dd id="activity-host">—</dd>
             </dl>
 
-            <p id="activity-description"></p>
+            <div class="activity-about">
+              <h2>About this activity</h2>
+              <p id="activity-description"></p>
+            </div>
 
             <!-- Show only when the logged-in user is the creator. -->
             <div class="owner-actions" id="owner-actions" hidden>
@@ -60,6 +68,9 @@
 
           <section class="card" aria-labelledby="discussion-heading">
             <h2 id="discussion-heading">Discussion</h2>
+            <p class="section-intro">
+              Ask a question, say hello, or sort out the details.
+            </p>
 
             <!-- GET /activities/:id/comments fills this list. -->
             <ul class="comments" id="comment-list"></ul>

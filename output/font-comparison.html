@@ -1,0 +1,63 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Nunito+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+  #campus-fonts .font-stage { padding: 24px; min-height: 440px; box-sizing: border-box; }
+  #campus-fonts .font-product { max-width: 580px; margin: auto; font-family: var(--specimen-font), sans-serif; color: #17243b; background: #f0f3f8; border-radius: 18px; padding: 24px; }
+  #campus-fonts .font-label { color: #0866bd; font-size: 14px; font-weight: 700; margin: 0 0 14px; }
+  #campus-fonts .font-heading { font-size: 32px; font-weight: 800; letter-spacing: -1px; line-height: 1.2; margin: 0 0 18px; }
+  #campus-fonts .font-post { border: 1px solid #dfe5ee; border-radius: 14px; background: #fff; overflow: hidden; }
+  #campus-fonts .font-host { display: flex; align-items: center; gap: 12px; padding: 20px 20px 0; }
+  #campus-fonts .font-avatar { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: #e3edff; color: #2261ad; font-weight: 700; }
+  #campus-fonts .font-name { font-size: 14px; font-weight: 700; }
+  #campus-fonts .font-caption { font-size: 12px; color: #617087; margin-top: 2px; }
+  #campus-fonts .font-content { padding: 18px 20px; }
+  #campus-fonts .font-title { font-size: 23px; font-weight: 700; letter-spacing: -.4px; line-height: 1.35; margin: 0 0 9px; }
+  #campus-fonts .font-description { font-size: 15px; line-height: 1.7; color: #4d5b70; margin: 0 0 16px; }
+  #campus-fonts .font-schedule { font-size: 13px; line-height: 1.7; background: #f5f8fd; border-radius: 9px; padding: 12px; }
+  #campus-fonts .font-schedule strong { font-weight: 700; }
+  #campus-fonts .font-footer { border-top: 1px solid #e9edf3; color: #0866bd; padding: 14px 20px; font-weight: 700; font-size: 14px; text-align: right; }
+  @media(max-width: 460px) { #campus-fonts .font-stage { padding: 12px 0; min-height: 490px; } #campus-fonts .font-product { padding: 16px; } #campus-fonts .font-heading { font-size: 28px; } }
+</style>
+<div id="campus-fonts" class="viz-carousel viz-dotted-background" aria-label="Campus feed font comparison">
+  <section data-variant="DM Sans" class="font-stage" style="--specimen-font:'DM Sans'"></section>
+  <section data-variant="Plus Jakarta Sans" class="font-stage" style="--specimen-font:'Plus Jakarta Sans'" hidden></section>
+  <section data-variant="Inter" class="font-stage" style="--specimen-font:'Inter'" hidden></section>
+  <section data-variant="Manrope" class="font-stage" style="--specimen-font:'Manrope'" hidden></section>
+  <section data-variant="Nunito Sans" class="font-stage" style="--specimen-font:'Nunito Sans'" hidden></section>
+</div>
+<template id="campus-font-template">
+  <div class="font-product" aria-label="Feed typography preview">
+    <p class="font-label"></p>
+    <h2 class="font-heading">Find your people.</h2>
+    <article class="font-post">
+      <div class="font-host">
+        <span class="font-avatar" aria-hidden="true">E</span>
+        <div><div class="font-name">Emma Wilson</div><div class="font-caption">Hosting a campus activity</div></div>
+      </div>
+      <div class="font-content">
+        <h3 class="font-title">Study break &amp; board games</h3>
+        <p class="font-description">Close the laptop and come hang out! Bring your favorite game, meet a few new people, and take a well-earned break.</p>
+        <div class="font-schedule"><strong>Friday · 7:00 PM</strong><br>Manwaring Center · BYU–Idaho</div>
+      </div>
+      <div class="font-footer">View activity →</div>
+    </article>
+  </div>
+</template>
+<script>
+(() => {
+  const root = document.getElementById('campus-fonts');
+  const template = document.getElementById('campus-font-template');
+  for (const stage of root.querySelectorAll('[data-variant]')) {
+    const fragment = template.content.cloneNode(true);
+    fragment.querySelector('.font-label').textContent = stage.dataset.variant;
+    stage.append(fragment);
+    const state = { bodySize: 15 };
+    const product = stage.querySelector('.font-product');
+    const render = () => { product.querySelector('.font-description').style.fontSize = state.bodySize + 'px'; };
+    render();
+    if (globalThis.Tweak) {
+      const tweak = new Tweak({ container: product, onChange: render });
+      tweak.addSlider(state, 'bodySize', { label: 'Post text size', min: 14, max: 18, unit: 'px' });
+    }
+  }
+})();
+</script>

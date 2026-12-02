@@ -1,5 +1,15 @@
 ﻿/* Feed-only campus social design. */
+/* Manrope variable Latin, Google Fonts v23. License: ../fonts/Manrope-OFL.txt. */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../fonts/manrope-latin-variable.woff2') format('woff2');
+}
+
 .feed-page {
+  --font: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --bg: #f0f3f8;
   --text: #17243b;
   --muted: #617087;
@@ -42,9 +52,29 @@
   box-shadow: 0 2px 8px #152a4510;
 }
 .feed-page .site-header .inner {
-  max-width: 1160px;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 650px);
+  justify-content: center;
+  max-width: 1080px;
   padding: 0.85rem 2rem;
+  gap: 2.5rem;
+}
+.feed-page .header-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 1rem;
+  min-width: 0;
+}
+.feed-page .site-header .toolbar {
+  flex: 1 1 300px;
+  min-width: 0;
+  max-width: 400px;
+  margin: 0;
+}
+.feed-page .site-header .nav {
+  flex: 0 1 auto;
+  max-width: 50%;
 }
 .feed-page .site-header .brand {
   display: flex;
@@ -250,11 +280,48 @@
   align-items: center;
   margin-bottom: 0.8rem;
 }
+.feed-page .search-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.5rem;
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    visibility 0s 160ms;
+}
+.feed-page .toolbar:focus-within .search-actions,
+.feed-page .toolbar[data-has-query='true'] .search-actions {
+  visibility: visible;
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+.feed-page .search-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.feed-page .search-icon {
+  position: absolute;
+  left: 0.8rem;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
 .feed-page .toolbar input {
   background: #fff;
   border-radius: 9px;
   font-size: 0.85rem;
-  padding: 0.7rem 0.9rem;
+  padding: 0.7rem 0.9rem 0.7rem 2.5rem;
 }
 .feed-page .toolbar .btn-secondary {
   color: var(--accent);
@@ -418,6 +485,17 @@
   font-size: 2rem;
 }
 @media (max-width: 900px) {
+  .feed-page .site-header .inner {
+    grid-template-columns: 180px minmax(0, 650px);
+    gap: 1.5rem;
+    padding: 0.85rem 1.25rem;
+  }
+  .feed-page .header-controls {
+    flex-wrap: wrap;
+  }
+  .feed-page .site-header .nav {
+    max-width: 100%;
+  }
   .feed-page .campus-layout {
     grid-template-columns: 180px minmax(0, 650px);
     gap: 1.5rem;
@@ -446,7 +524,10 @@
     padding: 1.75rem 1rem 3rem;
   }
   .feed-page .site-header .inner {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 690px;
     padding: 0.75rem 1rem;
+    gap: 0.75rem;
   }
   .feed-page .site-header .brand {
     font-size: 1rem;
@@ -497,16 +578,11 @@
   .feed-page .activity-footer {
     padding: 0.65rem 1rem;
   }
-  .feed-page .toolbar {
-    flex-wrap: wrap;
-  }
-  .feed-page .toolbar input {
-    flex-basis: 100%;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .feed-page a,
-  .feed-page button {
+  .feed-page button,
+  .feed-page .search-actions {
     transition: none;
   }
 }

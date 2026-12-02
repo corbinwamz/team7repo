@@ -108,6 +108,16 @@
     return url;
   }
 
+  function updateSearchActions() {
+    const activeQuery = new URLSearchParams(globalThis.location.search).get('q') || '';
+    form.setAttribute(
+      'data-has-query',
+      String(Boolean(searchInput.value.trim() || activeQuery.trim())),
+    );
+  }
+
+  searchInput.addEventListener('input', updateSearchActions);
+
   async function loadActivities() {
     const request = ++latestRequest;
     const url = getSearchUrl();
@@ -137,6 +147,7 @@
     event.preventDefault();
     const url = getSearchUrl();
     globalThis.history.pushState({}, '', url);
+    updateSearchActions();
     loadActivities();
   });
 
@@ -145,14 +156,17 @@
     const url = new URL(globalThis.location.href);
     url.search = '';
     globalThis.history.pushState({}, '', url);
+    updateSearchActions();
     loadActivities();
   });
 
   globalThis.addEventListener('popstate', () => {
     searchInput.value = new URLSearchParams(globalThis.location.search).get('q') || '';
+    updateSearchActions();
     loadActivities();
   });
 
   searchInput.value = new URLSearchParams(globalThis.location.search).get('q') || '';
+  updateSearchActions();
   loadActivities();
 })();

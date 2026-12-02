@@ -57,14 +57,15 @@ describe('activity routes through the application', () => {
     return agent;
   }
 
-  test('GET /activities returns the public feed, including an empty feed', async () => {
+  test('GET /activities returns the signed-in feed, including an empty feed', async () => {
+    const agent = await login();
     db.query
       .mockResolvedValueOnce({ rows: [activity] })
       .mockResolvedValueOnce({ rows: [] });
-    const feed = await request(app).get('/activities');
+    const feed = await agent.get('/activities');
     expect(feed.status).toBe(200);
     expect(feed.body).toEqual({ activities: [activity] });
-    const empty = await request(app).get('/activities');
+    const empty = await agent.get('/activities');
     expect(empty.status).toBe(200);
     expect(empty.body).toEqual({ activities: [] });
   });
@@ -266,10 +267,11 @@ describe('activity routes through the application', () => {
   );
 
   test('database failures reach the application JSON error handler', async () => {
+    const agent = await login();
     const log = jest.spyOn(console, 'error').mockImplementation(() => {});
     try {
       db.query.mockRejectedValue(new Error('Database unavailable'));
-      const res = await request(app).get('/activities');
+      const res = await agent.get('/activities');
       expect(res.status).toBe(500);
       expect(res.body).toEqual({ error: 'Database unavailable' });
     } finally {
