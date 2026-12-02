@@ -154,8 +154,10 @@ describe('comment routes and controller', () => {
 describe('editing and deleting own comments', () => {
   beforeEach(() => jest.resetAllMocks());
   test.each(['put', 'delete'])('%s requires login', async (method) => {
-    const res = await request(createTestApp())[method]('/activities/9/comments/3')
-      .send({ message: 'Updated' });
+    const agent = request(createTestApp());
+    const res = await agent[method]('/activities/9/comments/3').send({
+      message: 'Updated',
+    });
     expect(res.status).toBe(401);
     expect(Comment.updateOwned).not.toHaveBeenCalled();
     expect(Comment.deleteOwned).not.toHaveBeenCalled();
@@ -191,7 +193,8 @@ describe('editing and deleting own comments', () => {
     async (method) => {
       Comment.updateOwned.mockResolvedValue(null);
       Comment.deleteOwned.mockResolvedValue(null);
-      const res = await request(createTestApp())[method]('/activities/9/comments/3')
+      const agent = request(createTestApp());
+      const res = await agent[method]('/activities/9/comments/3')
         .set('x-test-user-id', '4')
         .send({ message: 'Updated' });
       expect(res.status).toBe(404);
@@ -209,7 +212,8 @@ describe('editing and deleting own comments', () => {
     },
   );
   test.each(['put', 'delete'])('%s rejects invalid comment IDs', async (method) => {
-    const res = await request(createTestApp())[method]('/activities/9/comments/nope')
+    const agent = request(createTestApp());
+    const res = await agent[method]('/activities/9/comments/nope')
       .set('x-test-user-id', '4')
       .send({ message: 'Updated' });
     expect(res.status).toBe(400);
@@ -268,4 +272,23 @@ describe('comment replies', () => {
     expect(res.status).toBe(400);
     expect(Comment.createReply).not.toHaveBeenCalled();
   });
+
+  test.each([
+    ['put', '/activities/9/comments/2147483648'],
+    ['delete', '/activities/9/comments/2147483648'],
+    ['post', '/activities/9/comments/2147483648/replies'],
+  ])(
+    '%s rejects comment IDs outside the database integer range',
+    async (method, path) => {
+      const agent = request(createTestApp());
+      const res = await agent[method](path)
+        .set('x-test-user-id', '4')
+        .send({ message: 'Hello' });
+
+      expect(res.status).toBe(400);
+      expect(Comment.updateOwned).not.toHaveBeenCalled();
+      expect(Comment.deleteOwned).not.toHaveBeenCalled();
+      expect(Comment.createReply).not.toHaveBeenCalled();
+    },
+  );
 });

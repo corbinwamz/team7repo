@@ -16,7 +16,7 @@ router.get('/', activityIdValidation, getComments);
 router.post('/', requireAuth, activityIdValidation, commentValidation, createComment);
 
 const commentIdValidation = param('commentId')
-  .isInt({ min: 1, max: Number.MAX_SAFE_INTEGER })
+  .isInt({ min: 1, max: 2147483647 })
   .withMessage('Invalid comment ID')
   .toInt();
 router.put(

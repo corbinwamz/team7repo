@@ -86,14 +86,17 @@ describe('place search route', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  test('returns an empty list when Google has no results', async () => {
-    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ places: [] }) });
+  test.each([{}, { places: [] }])(
+    'returns an empty list for Google response %j',
+    async (payload) => {
+      fetchMock.mockResolvedValue({ ok: true, json: async () => payload });
 
-    const response = await request(app).get('/api/maps/search?q=rare%20place');
+      const response = await request(app).get('/api/maps/search?q=rare%20place');
 
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual({ places: [] });
-  });
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ places: [] });
+    },
+  );
 
   test('returns an application error when Google fails', async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 403 });
@@ -106,8 +109,16 @@ describe('place search route', () => {
     });
   });
 
-  test('returns an application error for malformed Google data', async () => {
-    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ places: [{}] }) });
+  test.each([
+    null,
+    [],
+    'invalid',
+    { places: null },
+    { places: {} },
+    { places: [{}] },
+    { unexpected: true },
+  ])('returns an application error for malformed Google data %j', async (payload) => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => payload });
 
     const response = await request(app).get('/api/maps/search?q=library');
 

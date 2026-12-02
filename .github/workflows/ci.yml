@@ -17,6 +17,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: campus_activities_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d campus_activities_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -31,6 +46,9 @@ jobs:
         run: npm ci
 
       - name: Run tests
+        env:
+          CORE_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/campus_activities_test
+          AVATAR_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/campus_activities_test
         run: npm test -- --runInBand
 
       - name: Run lint
