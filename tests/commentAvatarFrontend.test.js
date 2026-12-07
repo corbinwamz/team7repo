@@ -33,7 +33,7 @@ function element(tagName = 'div') {
 }
 
 describe('comment picture fallbacks', () => {
-  async function render(avatarUrl, username = 'student') {
+  async function render(avatarUrl, username = 'student', name) {
     const elements = {};
     vm.runInNewContext(source, {
       document: {
@@ -51,6 +51,7 @@ describe('comment picture fallbacks', () => {
                 {
                   authorAvatarUrl: avatarUrl,
                   authorUsername: username,
+                  authorName: name,
                   message: 'Hello',
                 },
               ],
@@ -91,5 +92,17 @@ describe('comment picture fallbacks', () => {
   test('uses a placeholder when the author name is unavailable', async () => {
     const [initial] = await render(null, '');
     expect(initial.textContent).toBe('?');
+  });
+
+  test('uses the real name for the initial when a picture fails', async () => {
+    const [image, initial, author] = await render(
+      '/users/42/avatar',
+      'student',
+      ' Jane Doe ',
+    );
+    image.handlers.error();
+    expect(initial.hidden).toBe(false);
+    expect(initial.textContent).toBe('J');
+    expect(author.textContent).toBe('Jane Doe');
   });
 });

@@ -116,6 +116,7 @@ async function updateActivity(req, res, next) {
       activity: {
         ...activity,
         creatorUsername: existing.creatorUsername,
+        creatorName: existing.creatorName,
         goingCount: existing.goingCount,
       },
     });

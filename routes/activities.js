@@ -14,7 +14,7 @@ const {
 } = require('../controllers/activityController');
 
 // Mounted at /activities by routes/index.js.
-router.get('/', searchValidation, listActivities);
+router.get('/', requireAuth, searchValidation, listActivities);
 router.post('/', requireAuth, activityValidation, createActivity);
 router.get('/:id', activityIdValidation, getActivity);
 router.put('/:id', requireAuth, activityIdValidation, activityValidation, updateActivity);

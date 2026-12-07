@@ -4,17 +4,23 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Profile · Campus Activities</title>
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/activity-pages.css" />
     <link rel="stylesheet" href="css/profile.css" />
     <script src="js/nav.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/profile.js" defer></script>
     <script src="js/logout.js" defer></script>
   </head>
-  <body class="profile-page">
+  <body class="activity-page profile-page">
+    <a class="skip-link" href="#main-content">Skip to profile</a>
     <header class="site-header">
       <div class="inner">
-        <a class="brand" href="index.html">Campus Activities</a>
+        <a class="brand" href="index.html"
+          ><span class="brand-mark" aria-hidden="true">c.</span> Campus Activities</a
+        >
         <nav class="nav" aria-label="Main">
           <a href="index.html">Feed</a>
           <a href="activity-new.html">Create</a>
@@ -26,124 +32,98 @@
       </div>
     </header>
 
-    <!-- GET /users/me (requires login) → { user: { id, name, username, ... } } -->
-    <main class="profile-layout">
-      <div class="profile-page-heading">
-        <div>
-          <p class="eyebrow">YOUR CAMPUS, YOUR PEOPLE</p>
-          <h1>My profile</h1>
-          <p class="muted">A little about you. Everything you’re part of.</p>
-        </div>
-        <a class="btn" href="activity-new.html">+ Create activity</a>
+    <main id="main-content" tabindex="-1">
+      <a class="back-link" href="index.html">← Back to feed</a>
+
+      <div class="activity-page-heading">
+        <h1>My profile</h1>
+        <p>Manage your profile photo and see the activities you’re part of.</p>
       </div>
-      <div class="alert" id="profile-error" role="alert" aria-live="polite"></div>
+      <div class="alert" id="profile-error" role="alert"></div>
 
-      <section class="card profile-card">
-        <div class="profile-cover" aria-hidden="true">
-          <span>CAMPUS ACTIVITIES</span>
-        </div>
-        <div class="profile-head">
-          <div class="avatar-wrap">
-            <img class="avatar avatar-image" id="profile-avatar" alt="" hidden />
-            <div class="avatar" id="profile-initial" aria-hidden="true">…</div>
-          </div>
-          <div>
-            <p class="eyebrow">MY ACCOUNT</p>
-            <h2 id="profile-name">Loading profile…</h2>
-            <p class="muted" id="profile-username"></p>
-          </div>
-        </div>
-
-        <form id="avatar-form" class="avatar-form">
-          <h3>Profile photo</h3>
-          <p class="muted small">
-            Make it easier for your campus community to recognize you.
-          </p>
-          <div class="form-field">
-            <label class="photo-picker" for="avatar"
-              ><span aria-hidden="true">↑</span><strong>Choose a photo</strong
-              ><small>JPG, PNG or WebP · Up to 5 MB</small></label
-            >
-            <input
-              class="photo-file-input"
-              id="avatar"
-              name="avatar"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              aria-describedby="avatar-hint"
-              disabled
-            />
-            <p class="hint" id="avatar-hint">
-              JPEG, PNG, or WebP, up to 5 MB. Pictures are cropped to a square. Animated
-              pictures are not supported.
-            </p>
-          </div>
-          <figure id="avatar-preview-wrap" hidden>
-            <img
-              id="avatar-preview"
-              class="avatar-preview"
-              alt="Selected picture preview"
-            />
-            <figcaption class="hint" id="avatar-preview-caption"></figcaption>
-          </figure>
-          <button class="btn" id="avatar-save" type="submit" disabled>
-            Save picture
-          </button>
-          <button class="btn btn-secondary" id="avatar-remove" type="button" disabled>
-            Remove picture
-          </button>
-          <p
-            class="small muted"
-            id="avatar-status"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          ></p>
-        </form>
-      </section>
-
-      <div class="profile-activities">
-        <section class="card activity-section" aria-labelledby="hosting-heading">
-          <div class="section-heading">
+      <div class="profile-layout">
+        <section class="card" aria-labelledby="profile-name">
+          <div class="profile-head">
+            <div class="avatar-wrap">
+              <img class="avatar avatar-image" id="profile-avatar" alt="" hidden />
+              <div class="avatar" id="profile-initial" aria-hidden="true">…</div>
+            </div>
             <div>
-              <p class="eyebrow">BRING PEOPLE TOGETHER</p>
+              <h2 id="profile-name">Loading profile…</h2>
+              <p class="muted small" id="profile-username"></p>
+            </div>
+          </div>
+
+          <form id="avatar-form" class="avatar-form">
+            <div class="form-field">
+              <label for="avatar">Profile photo</label>
+              <input
+                id="avatar"
+                name="avatar"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-describedby="avatar-hint"
+                disabled
+              />
+              <p class="hint" id="avatar-hint">
+                JPEG, PNG, or WebP up to 5 MB. Photos are cropped to a square. Animated
+                images are unsupported.
+              </p>
+            </div>
+            <figure id="avatar-preview-wrap" hidden>
+              <img
+                id="avatar-preview"
+                class="avatar-preview"
+                alt="Selected picture preview"
+              />
+              <figcaption class="hint" id="avatar-preview-caption"></figcaption>
+            </figure>
+            <div class="photo-actions">
+              <button class="btn" id="avatar-save" type="submit" disabled>
+                Save picture
+              </button>
+              <button class="btn btn-secondary" id="avatar-remove" type="button" disabled>
+                Remove picture
+              </button>
+            </div>
+            <p
+              class="small muted"
+              id="avatar-status"
+              role="status"
+              aria-atomic="true"
+            ></p>
+          </form>
+        </section>
+
+        <div>
+          <section class="card" aria-labelledby="hosting-heading">
+            <div class="profile-section-heading">
               <h2 id="hosting-heading">Hosting</h2>
+              <span class="badge" id="hosting-count" aria-label="Activities hosted"
+                >—</span
+              >
             </div>
-            <span class="count-badge" id="hosting-count" aria-label="Activities hosted"
-              >—</span
-            >
-          </div>
-          <ul class="attendee-list" id="hosting-list"></ul>
-          <div class="profile-empty" id="hosting-empty" hidden>
-            <span class="empty-icon" aria-hidden="true">✦</span>
-            <h3>Your next great idea starts here</h3>
-            <p>Host a study session, a pickup game, or something entirely your own.</p>
-            <a class="btn btn-secondary" href="activity-new.html"
-              >Create your first activity <span aria-hidden="true">↗</span></a
-            >
-          </div>
-        </section>
+            <ul class="attendee-list profile-activity-list" id="hosting-list"></ul>
+            <div class="profile-empty" id="hosting-empty" hidden>
+              <p>You haven’t created any activities yet.</p>
+              <a class="btn btn-secondary" href="activity-new.html">Create an activity</a>
+            </div>
+          </section>
 
-        <section class="card activity-section" aria-labelledby="going-heading">
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">MAKE TIME FOR CONNECTION</p>
+          <section class="card" aria-labelledby="going-heading">
+            <div class="profile-section-heading">
               <h2 id="going-heading">Going to</h2>
+              <span class="badge" id="going-count" aria-label="Activities attending"
+                >—</span
+              >
             </div>
-            <span class="count-badge" id="going-count" aria-label="Activities attending"
-              >—</span
-            >
-          </div>
-          <ul class="attendee-list" id="going-list"></ul>
-          <div class="profile-empty" id="going-empty" hidden>
-            <span class="empty-icon" aria-hidden="true">↗</span>
-            <h3>Find your next campus moment</h3>
-            <p>Meet new people and discover what’s happening around you.</p>
-            <a class="btn btn-secondary" href="index.html"
-              >Explore activities <span aria-hidden="true">→</span></a
-            >
-          </div>
-        </section>
+            <ul class="attendee-list profile-activity-list" id="going-list"></ul>
+            <div class="profile-empty" id="going-empty" hidden>
+              <p>You haven’t joined any activities yet.</p>
+              <a class="btn btn-secondary" href="index.html">Browse activities</a>
+            </div>
+          </section>
+        </div>
       </div>
     </main>
 

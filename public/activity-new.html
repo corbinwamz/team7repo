@@ -4,17 +4,23 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>New Activity · Campus Activities</title>
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/activity-pages.css" />
     <script src="js/nav.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/logout.js" defer></script>
     <script src="js/location-picker.js" defer></script>
     <script src="js/activity-new.js" defer></script>
   </head>
-  <body>
+  <body class="activity-page create-page">
+    <a class="skip-link" href="#main-content">Skip to activity form</a>
     <header class="site-header">
       <div class="inner">
-        <a class="brand" href="index.html">Campus Activities</a>
+        <a class="brand" href="index.html"
+          ><span class="brand-mark" aria-hidden="true">c.</span> Campus Activities</a
+        >
         <nav class="nav" aria-label="Main">
           <a href="index.html">Feed</a>
           <a href="activity-new.html" aria-current="page">Create</a>
@@ -26,9 +32,15 @@
       </div>
     </header>
 
-    <main class="medium">
-      <div class="card">
-        <h1>Create an activity</h1>
+    <main class="medium" id="main-content" tabindex="-1">
+      <a class="back-link" href="index.html">← Back to feed</a>
+      <div class="activity-page-heading">
+        <p class="eyebrow">MAKE A PLAN</p>
+        <h1>Bring people together.</h1>
+        <p>Big plans or a casual hangout. It starts with an invite.</p>
+      </div>
+      <div class="card activity-form-card">
+        <h2>Create an activity</h2>
 
         <p class="hint">
           Share the details below. You must be signed in to post an activity.

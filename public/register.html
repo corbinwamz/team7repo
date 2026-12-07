@@ -4,26 +4,31 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Register · Campus Activities</title>
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="css/styles.css" />
-    <script src="js/nav.js" defer></script>
+    <link rel="stylesheet" href="css/auth-pages.css" />
     <script src="js/register.js" defer></script>
   </head>
-  <body>
+  <body class="auth-page">
+    <a class="skip-link" href="#main-content">Skip to registration</a>
     <header class="site-header">
       <div class="inner">
-        <a class="brand" href="index.html">Campus Activities</a>
+        <span class="brand"
+          ><span class="brand-mark" aria-hidden="true">c.</span> Campus Activities</span
+        >
         <nav class="nav" aria-label="Main">
-          <a href="index.html">Feed</a>
           <a href="login.html">Log in</a>
           <a href="register.html" aria-current="page">Register</a>
         </nav>
       </div>
     </header>
 
-    <main class="narrow">
+    <main class="narrow" id="main-content" tabindex="-1">
       <div class="card">
+        <p class="eyebrow">GOOD PLANS START HERE</p>
         <h1>Create an account</h1>
-        <p class="muted small">Join to post activities, RSVP, and comment.</p>
+        <p class="muted small">Meet your campus. Make a plan. Find your people.</p>
 
         <div class="alert" id="register-error" role="alert" aria-live="polite"></div>
 
@@ -85,7 +90,9 @@
             <p class="hint">At least 8 characters.</p>
           </div>
 
-          <button class="btn btn-block" id="register-submit" type="submit">Register</button>
+          <button class="btn btn-block" id="register-submit" type="submit">
+            Register
+          </button>
         </form>
 
         <p class="small muted">

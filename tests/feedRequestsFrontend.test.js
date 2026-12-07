@@ -5,8 +5,10 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../public/js/feed.js'), 'utf8');
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
-function element() {
+function element(tagName) {
   return {
+    tagName,
+    attributes: {},
     children: [],
     handlers: {},
     selectors: {},
@@ -17,6 +19,9 @@ function element() {
     replaceChildren(...children) {
       this.children = children;
     },
+    setAttribute(name, value) {
+      this.attributes[name] = value;
+    },
     querySelector(selector) {
       return (this.selectors[selector] ||= element());
     },
@@ -26,10 +31,16 @@ function element() {
   };
 }
 
+function activityTitle(feed) {
+  return feed.children[0].children
+    .find((child) => child.className === 'activity-body')
+    .children.find((child) => child.tagName === 'h2').children[0].textContent;
+}
+
 async function setup() {
   const elements = {};
   const requests = [];
-  const location = new URL('http://localhost/index.html');
+  const location = new URL('http://localhost/');
   vm.runInNewContext(source, {
     document: {
       querySelector: (selector) => (elements[selector] ||= element()),
@@ -71,8 +82,9 @@ test.each(['success', 'failure'])(
     else older.reject(new Error('Earlier request failed'));
     await tick();
     expect(location.search).toBe('?q=soccer');
-    expect(elements['#activity-feed'].children[0].children[0].textContent).toBe('Soccer');
+    expect(activityTitle(elements['#activity-feed'])).toBe('Soccer');
     expect(elements['#activity-feed'].hidden).toBe(false);
+    expect(elements['#activity-feed'].attributes['aria-busy']).toBe('false');
     expect(elements['#feed-error'].textContent).toBe('');
   },
 );
@@ -81,11 +93,13 @@ test('keeps the current failure visible when an older request succeeds', async (
   const { elements, search } = await setup();
   const older = search('library');
   const newer = search('soccer');
+  expect(elements['#activity-feed'].attributes['aria-busy']).toBe('true');
   newer.reject(new Error('Current request failed'));
   await tick();
   older.resolve({ activities: [{ id: 1, title: 'Library' }] });
   await tick();
   expect(elements['#activity-feed'].hidden).toBe(true);
+  expect(elements['#activity-feed'].attributes['aria-busy']).toBe('false');
   expect(elements['#activity-feed'].children).toEqual([]);
   expect(elements['#feed-empty'].hidden).toBe(true);
   expect(elements['#feed-error'].textContent).toContain('Unable to load activities');
@@ -101,9 +115,7 @@ test('clearing search supersedes a pending filtered request', async () => {
   older.resolve({ activities: [] });
   await tick();
   expect(location.search).toBe('');
-  expect(elements['#activity-feed'].children[0].children[0].textContent).toBe(
-    'All activities',
-  );
+  expect(activityTitle(elements['#activity-feed'])).toBe('All activities');
   expect(elements['#feed-empty'].hidden).toBe(true);
 });
 
@@ -115,6 +127,7 @@ test('empty-state wording describes the submitted search, not an unsubmitted dra
   pending.resolve({ activities: [] });
   await tick();
   expect(elements['#feed-empty'].querySelector('p').textContent).toBe(
-    'No activities match your search.',
+    'No activities match your search. Try another search or clear it to see everything.',
   );
+  expect(elements['#feed-status'].textContent).toBe('0 activities found for “library”');
 });

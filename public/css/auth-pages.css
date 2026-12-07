@@ -1,0 +1,204 @@
+/* Authentication pages use the same local type and campus palette as the feed. */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../fonts/manrope-latin-variable.woff2') format('woff2');
+}
+.auth-page {
+  --font: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bg: #f0f3f8;
+  --text: #17243b;
+  --muted: #617087;
+  --border: #dfe5ee;
+  --accent: #0866bd;
+  --accent-hover: #064f94;
+  --accent-soft: #e7f1ff;
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+.auth-page [hidden] {
+  display: none !important;
+}
+.auth-page a:focus-visible,
+.auth-page button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+.auth-page .skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 10;
+  padding: 0.75rem 1rem;
+  background: white;
+  border-radius: 8px;
+}
+.auth-page .skip-link:focus {
+  top: 1rem;
+}
+.auth-page .site-header {
+  background: white;
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 8px #152a4510;
+}
+.auth-page .site-header .inner {
+  max-width: 1080px;
+  padding: 0.85rem 2rem;
+  gap: 1rem;
+}
+.auth-page .site-header .brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--text);
+  font-size: 1.1rem;
+  letter-spacing: -0.4px;
+}
+.auth-page .brand-mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: white;
+  font-size: 1.65rem;
+  line-height: 1;
+}
+.auth-page .nav {
+  min-width: 0;
+  max-width: 100%;
+  gap: 0.4rem;
+}
+.auth-page .site-header .nav a {
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  color: #4e607a;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.auth-page .site-header .nav a:hover,
+.auth-page .site-header .nav a[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  text-decoration: none;
+}
+.auth-page main.narrow {
+  max-width: 500px;
+  padding: 3rem 1.25rem 2rem;
+}
+.auth-page .card {
+  padding: 2rem;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 12px #18385d08;
+  background: white;
+}
+.auth-page .eyebrow {
+  color: var(--accent);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  margin: 0 0 0.9rem;
+}
+.auth-page main.narrow > .card > h1 {
+  font-size: clamp(1.65rem, 5vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.75px;
+  line-height: 1.25;
+  margin: 0 0 0.65rem;
+}
+.auth-page main.narrow > .card > h1 + p {
+  margin: 0 0 1.75rem;
+  font-size: 0.85rem;
+  line-height: 1.75;
+}
+.auth-page .form-field {
+  margin-bottom: 1.2rem;
+}
+.auth-page label {
+  font-size: 0.8rem;
+  margin-bottom: 0.45rem;
+}
+.auth-page input {
+  padding: 0.75rem 0.85rem;
+  font-size: 0.9rem;
+  border-radius: 9px;
+  border-color: #d7e0eb;
+  min-width: 0;
+}
+.auth-page .hint {
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.65;
+  margin-bottom: 0;
+}
+.auth-page .btn {
+  padding: 0.8rem 1rem;
+  border-radius: 9px;
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+}
+.auth-page .alert {
+  border: 1px solid #f2c9c6;
+  font-size: 0.8rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.auth-page .alert:empty {
+  display: none;
+}
+.auth-page main.narrow > .card > p:last-child {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #e9edf3;
+  font-size: 0.78rem;
+  line-height: 1.8;
+}
+.auth-page main.narrow > .card > p:last-child a {
+  font-weight: 700;
+  text-decoration: none;
+}
+.auth-page main.narrow > .card > p:last-child a:hover {
+  text-decoration: underline;
+}
+.auth-page .site-footer {
+  padding: 0 1rem 2rem;
+  font-size: 0.7rem;
+}
+@media (max-width: 600px) {
+  .auth-page .site-header .inner {
+    padding: 0.75rem 1rem;
+  }
+  .auth-page .site-header .brand {
+    font-size: 1rem;
+  }
+  .auth-page .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    font-size: 1.4rem;
+  }
+  .auth-page .site-header .nav a {
+    padding: 0.5rem 0.65rem;
+    font-size: 0.78rem;
+  }
+  .auth-page main.narrow {
+    padding: 1.75rem 1rem 1.5rem;
+  }
+  .auth-page .card {
+    padding: 1.5rem;
+  }
+}
+@media (max-width: 380px) {
+  .auth-page .card {
+    padding: 1.25rem;
+  }
+  .auth-page .eyebrow {
+    font-size: 0.58rem;
+    letter-spacing: 1.2px;
+  }
+}

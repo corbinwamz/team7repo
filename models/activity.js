@@ -33,6 +33,7 @@ async function list({ q, location, from, to } = {}) {
        a.id,
        a.creator_id AS "creatorId",
        u.username AS "creatorUsername",
+       u.name AS "creatorName",
        a.title,
        a.starts_at AS "startsAt",
        a.location,
@@ -46,7 +47,7 @@ async function list({ q, location, from, to } = {}) {
      JOIN users u ON u.id = a.creator_id
      LEFT JOIN attendance att ON att.activity_id = a.id
      ${whereClause}
-     GROUP BY a.id, u.username
+     GROUP BY a.id, u.username, u.name
      ORDER BY a.starts_at ASC, a.id ASC`,
     params,
   );
@@ -60,6 +61,7 @@ async function findById(id) {
        a.id,
        a.creator_id AS "creatorId",
        u.username AS "creatorUsername",
+       u.name AS "creatorName",
        a.title,
        a.starts_at AS "startsAt",
        a.location,
@@ -73,7 +75,7 @@ async function findById(id) {
      JOIN users u ON u.id = a.creator_id
      LEFT JOIN attendance att ON att.activity_id = a.id
      WHERE a.id = $1
-     GROUP BY a.id, u.username
+     GROUP BY a.id, u.username, u.name
      LIMIT 1`,
     [id],
   );

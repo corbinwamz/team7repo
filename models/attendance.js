@@ -5,12 +5,13 @@ async function listByActivity(activityId) {
     `SELECT
        att.user_id AS "userId",
        u.username,
+       u.name,
        att.updated_at AS "updatedAt"
      FROM attendance att
      JOIN users u ON u.id = att.user_id
      WHERE att.activity_id = $1
        AND att.status = 'going'
-     ORDER BY lower(u.username) ASC, u.id ASC`,
+     ORDER BY lower(u.name) ASC, u.id ASC`,
     [activityId],
   );
 

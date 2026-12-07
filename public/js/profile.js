@@ -55,9 +55,9 @@ function renderActivities(listElement, emptyElement, activities) {
     const link = document.createElement('a');
     link.href = `activity.html?id=${encodeURIComponent(activity.id)}`;
     link.textContent = activity.title;
-    const details = document.createTextNode(
-      ` · ${api.formatDate(activity.startsAt)} · ${activity.goingCount ?? 0} going`,
-    );
+    const details = document.createElement('span');
+    details.className = 'profile-activity-details';
+    details.textContent = `${api.formatDate(activity.startsAt)} · ${activity.goingCount ?? 0} going`;
     item.append(link, details);
     listElement.append(item);
   }
