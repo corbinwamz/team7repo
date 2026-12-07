@@ -20,13 +20,15 @@ describe('authentication', () => {
 
   test('POST /register hashes the password and creates a user', async () => {
     User.findByUsername.mockResolvedValue(null);
-    User.create.mockImplementation(async ({ name, username, contactInfo, passwordHash }) => ({
-      id: 1,
-      name,
-      username,
-      contact_info: contactInfo,
-      _passwordHashForTest: passwordHash,
-    }));
+    User.create.mockImplementation(
+      async ({ name, username, contactInfo, passwordHash }) => ({
+        id: 1,
+        name,
+        username,
+        contact_info: contactInfo,
+        _passwordHashForTest: passwordHash,
+      }),
+    );
 
     const res = await request(app).post('/register').send({
       name: 'Test Student',
@@ -41,7 +43,9 @@ describe('authentication', () => {
     const createArgs = User.create.mock.calls[0][0];
     expect(createArgs.username).toBe('testuser');
     expect(createArgs.passwordHash).not.toBe('correct-horse-battery');
-    expect(await bcrypt.compare('correct-horse-battery', createArgs.passwordHash)).toBe(true);
+    expect(await bcrypt.compare('correct-horse-battery', createArgs.passwordHash)).toBe(
+      true,
+    );
   });
 
   test('POST /register creates an authenticated session', async () => {
@@ -76,6 +80,58 @@ describe('authentication', () => {
     expect(me.body.user.username).toBe('newstudent');
   });
 
+  test.each(['x'.repeat(72), '\u{1f512}'.repeat(18)])(
+    'POST /register accepts a password at the 72-byte boundary',
+    async (password) => {
+      User.findByUsername.mockResolvedValue(null);
+      User.create.mockResolvedValue({ id: 9, username: 'student' });
+
+      const res = await request(app).post('/register').send({
+        name: 'Test Student',
+        username: 'student',
+        contactInfo: 'test@example.com',
+        password,
+      });
+
+      expect(res.status).toBe(201);
+      const { passwordHash } = User.create.mock.calls[0][0];
+      expect(await bcrypt.compare(password, passwordHash)).toBe(true);
+    },
+  );
+
+  test.each(['x'.repeat(73), `${'\u{1f512}'.repeat(18)}A`])(
+    'POST /register rejects passwords longer than 72 UTF-8 bytes',
+    async (password) => {
+      const res = await request(app).post('/register').send({
+        name: 'Test Student',
+        username: 'student',
+        contactInfo: 'test@example.com',
+        password,
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.details).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'password' })]),
+      );
+      expect(User.findByUsername).not.toHaveBeenCalled();
+      expect(User.create).not.toHaveBeenCalled();
+    },
+  );
+
+  test('POST /login still accepts an existing password longer than 72 bytes', async () => {
+    const password = `${'\u{1f512}'.repeat(18)}A`;
+    User.findByUsername.mockResolvedValue({
+      id: 9,
+      username: 'student',
+      password_hash: await bcrypt.hash(password, 4),
+    });
+
+    const res = await request(app).post('/login').send({ username: 'student', password });
+
+    expect(res.status).toBe(200);
+    expect(res.body.user.id).toBe(9);
+  });
+
   test('POST /register rejects a duplicate username', async () => {
     User.findByUsername.mockResolvedValue({ id: 1 });
 
@@ -101,7 +157,9 @@ describe('authentication', () => {
     });
 
     const agent = request.agent(app);
-    const login = await agent.post('/login').send({ username: 'Student', password: 'valid-password' });
+    const login = await agent
+      .post('/login')
+      .send({ username: 'Student', password: 'valid-password' });
 
     expect(login.status).toBe(200);
     expect(login.body.user.id).toBe(42);

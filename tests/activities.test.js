@@ -78,6 +78,28 @@ describe('activity routes through the application', () => {
     expect(db.query.mock.calls[0][1]).toEqual([12]);
   });
 
+  test.each(['from', 'to'])(
+    'GET /activities rejects repeated %s dates before querying PostgreSQL',
+    async (field) => {
+      const agent = await login();
+      const res = await agent.get(`/activities?${field}=2026-01-01&${field}=2026-01-02`);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('Invalid search filters');
+      expect(db.query).not.toHaveBeenCalled();
+    },
+  );
+
+  test('GET /activities still passes a valid scalar date range to PostgreSQL', async () => {
+    const agent = await login();
+    db.query.mockResolvedValue({ rows: [activity] });
+    const res = await agent.get('/activities?from=2026-10-01&to=2026-10-31');
+
+    expect(res.status).toBe(200);
+    expect(res.body.activities).toEqual([activity]);
+    expect(db.query.mock.calls[0][1]).toEqual(['2026-10-01', '2026-10-31']);
+  });
+
   test.each(['post', 'put', 'delete'])(
     '%s requires a logged-in session',
     async (method) => {

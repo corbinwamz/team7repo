@@ -21,8 +21,13 @@ const loginUsernameRules = body('username')
 const passwordRules = body('password')
   .isString()
   .withMessage('Password is required')
+  .bail()
   .isLength({ min: 8, max: 72 })
-  .withMessage('Password must be between 8 and 72 characters');
+  .withMessage('Password must be between 8 and 72 characters')
+  .bail()
+  // bcrypt truncates after 72 UTF-8 bytes, which may be fewer than 72 characters.
+  .custom((value) => Buffer.byteLength(value, 'utf8') <= 72)
+  .withMessage('Password is too long; use fewer characters');
 
 const registerValidation = [
   body('name')

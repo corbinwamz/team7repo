@@ -65,6 +65,10 @@
       img.loading = 'lazy';
       img.style.width = '100%';
       img.style.height = 'auto';
+      img.addEventListener('error', () => {
+        map.replaceChildren(`Map unavailable. Location: ${activity.location}`);
+        map.classList.add('map-placeholder');
+      });
       map.replaceChildren(img);
       map.classList.remove('map-placeholder');
     } else {
