@@ -11,6 +11,7 @@ function parseNumber(value, name, { min, max, integer = false }) {
   const number = Number(value);
 
   if (
+    (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) ||
     !Number.isFinite(number) ||
     (integer && !Number.isInteger(number)) ||
     number < min ||
@@ -46,11 +47,7 @@ function buildStaticMapUrl({
   const mapZoom = parseNumber(zoom, 'zoom', { min: 0, max: 21, integer: true });
   const mapWidth = parseNumber(width, 'width', { min: 1, max: 640, integer: true });
   const mapHeight = parseNumber(height, 'height', { min: 1, max: 640, integer: true });
-  const mapScale = Number(scale);
-
-  if (![1, 2].includes(mapScale)) {
-    throw new StaticMapParameterError('scale must be 1 or 2');
-  }
+  const mapScale = parseNumber(scale, 'scale', { min: 1, max: 2, integer: true });
 
   if (!['roadmap', 'satellite', 'terrain', 'hybrid'].includes(mapType)) {
     throw new StaticMapParameterError('mapType is invalid');
@@ -58,7 +55,9 @@ function buildStaticMapUrl({
 
   const center = `${formatCoordinate(lat)},${formatCoordinate(lng)}`;
   const markerLabel = label
-    ? String(label).match(/[A-Za-z0-9]/)?.[0].toUpperCase()
+    ? String(label)
+        .match(/[A-Za-z0-9]/)?.[0]
+        .toUpperCase()
     : undefined;
   const marker = markerLabel
     ? `color:red|label:${markerLabel}|${center}`

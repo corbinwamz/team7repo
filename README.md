@@ -13,12 +13,29 @@ npm run db:init        # create/update database tables
 npm run dev            # http://localhost:3000
 ```
 
-## Google Maps Static API
+## Google Maps
 
-Enable the Maps Static API and Places API (New) in Google Cloud, create an API
-key restricted to those APIs, and set `GOOGLE_MAPS_API_KEY` in `.env`. The key
-is used only by the server and must not be placed in browser HTML or JavaScript.
-The server exposes a small image proxy at:
+The **Map** link in the campus feed opens all activities with saved pins.
+Each pin links to its activity details, and activities at the same spot share a
+pin. When creating or editing an activity, select a place from search or click
+the map to set a pin. The location field is the venue text shown to attendees
+and can include a room number or meeting instructions. Pins are optional.
+Activity details open an interactive map centered on the saved pin and provide
+an **Open in Maps** link for the device.
+
+Enable **Maps JavaScript API** in Google Cloud and set
+`GOOGLE_MAPS_BROWSER_API_KEY` to a separate browser key restricted to that API
+and your site's HTTP referrers. For local development, allow
+`http://localhost:3000/*`. Set `GOOGLE_MAPS_MAP_ID` to your JavaScript map ID for
+deployment. Local development can use the default `DEMO_MAP_ID`.
+For local prototyping, a [Maps Demo Key](https://developers.google.com/maps/documentation/javascript/demo-key)
+can load interactive maps and markers without billing.
+
+Set `GOOGLE_MAPS_API_KEY` in `.env` to a separate server key that can use
+**Places API (New)**. Activity details use the browser key, so Maps Static API
+is optional. If you use the existing static image proxy separately, enable
+Maps Static API with billing on the server key's project and allow it on that key.
+The proxy is available at:
 
 ```
 GET /api/maps/static?lat=40.015&lng=-105.2705&zoom=15

@@ -1,4 +1,4 @@
-/* global api */
+/* global api, CampusMap */
 
 (() => {
   const activityId = api.getActivityId();
@@ -30,6 +30,8 @@
   const loginHint = document.querySelector('#activity-login-hint');
 
   const map = document.querySelector('#activity-map');
+  const mapStatus = document.querySelector('#activity-map-status');
+  const directions = document.querySelector('#activity-directions');
 
   let currentUser = null;
   let currentUserGoing = false;
@@ -81,6 +83,60 @@
     }
   }
 
+  function mapsUrl({ lat, lng }) {
+    const destination = encodeURIComponent(`${lat},${lng}`);
+    const googleUrl = `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
+    const { userAgent } = navigator;
+
+    if (/Android/i.test(userAgent)) {
+      // Let Android choose the installed app registered for a location.
+      const location = `0,0?q=${destination}`;
+      if (/Chrome\//i.test(userAgent)) {
+        return `intent:${location}#Intent;scheme=geo;S.browser_fallback_url=${encodeURIComponent(googleUrl)};end`;
+      }
+      return `geo:${location}`;
+    }
+
+    if (/iPhone|iPad|iPod|Macintosh/i.test(userAgent)) {
+      return `https://maps.apple.com/directions?destination=${destination}`;
+    }
+
+    return googleUrl;
+  }
+
+  async function renderMap(activity) {
+    const position =
+      activity.latitude != null && activity.longitude != null
+        ? CampusMap.position(activity.latitude, activity.longitude)
+        : null;
+    if (!position) {
+      mapStatus.textContent = 'No map location provided.';
+      return;
+    }
+
+    directions.href = mapsUrl(position);
+    directions.hidden = false;
+    mapStatus.textContent = 'Loading map…';
+    map.hidden = false;
+
+    try {
+      const { map: activityMap, AdvancedMarkerElement } = await CampusMap.create(map, {
+        center: position,
+        zoom: 17,
+        clickableIcons: false,
+      });
+      new AdvancedMarkerElement({
+        map: activityMap,
+        position,
+        title: activity.location,
+      });
+      mapStatus.textContent = '';
+    } catch {
+      map.hidden = true;
+      mapStatus.textContent = `Map unavailable. Location: ${activity.location}`;
+    }
+  }
+
   function renderActivity(activity) {
     title.textContent = activity.title;
     when.textContent = api.formatDate(activity.startsAt);
@@ -94,22 +150,7 @@
     ownerActions.hidden =
       !currentUser || Number(currentUser.id) !== Number(activity.creatorId);
 
-    if (activity.latitude != null && activity.longitude != null) {
-      const img = document.createElement('img');
-      img.src = `/api/maps/static?lat=${encodeURIComponent(activity.latitude)}&lng=${encodeURIComponent(activity.longitude)}`;
-      img.alt = `Map showing ${activity.location}`;
-      img.loading = 'lazy';
-      img.style.width = '100%';
-      img.style.height = 'auto';
-      img.addEventListener('error', () => {
-        map.replaceChildren(`Map unavailable. Location: ${activity.location}`);
-        map.classList.add('map-placeholder');
-      });
-      map.replaceChildren(img);
-      map.classList.remove('map-placeholder');
-    } else {
-      map.textContent = 'No map location provided.';
-    }
+    renderMap(activity);
   }
 
   function renderAttendance(attendance) {

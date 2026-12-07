@@ -11,6 +11,8 @@
     <script src="js/nav.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/logout.js" defer></script>
+    <link rel="stylesheet" href="css/maps.css" />
+    <script src="js/campus-map.js" defer></script>
     <script src="js/location-picker.js" defer></script>
     <script src="js/activity-new.js" defer></script>
   </head>
@@ -109,6 +111,27 @@
             <ul class="location-results" id="location-results"></ul>
           </div>
 
+          <fieldset class="activity-pin-picker" id="activity-pin-picker">
+            <legend>Map pin (optional)</legend>
+            <input name="latitude" type="hidden" />
+            <input name="longitude" type="hidden" />
+            <div class="map-canvas" aria-label="Choose activity location" hidden></div>
+            <div class="form-actions">
+              <button class="btn btn-secondary" type="button" data-open-map>
+                Choose on map
+              </button>
+              <button class="btn btn-secondary" type="button" data-use-center hidden>
+                Use map center
+              </button>
+              <button class="btn btn-secondary" type="button" data-clear-pin hidden>
+                Remove pin
+              </button>
+            </div>
+            <p class="hint" role="status">
+              Choose a spot on the map or select a search result to add a pin.
+            </p>
+          </fieldset>
+
           <div class="form-field">
             <label for="description">Description</label>
             <textarea id="description" name="description" required></textarea>
@@ -129,37 +152,6 @@
               Leave blank for unlimited attendance. Hosting does not reserve a spot.
             </p>
           </div>
-
-          <fieldset>
-            <legend>Map coordinates (optional)</legend>
-            <div class="form-row">
-              <div class="form-field">
-                <label for="latitude">Latitude</label>
-                <input
-                  id="latitude"
-                  name="latitude"
-                  type="number"
-                  step="any"
-                  min="-90"
-                  max="90"
-                />
-              </div>
-              <div class="form-field">
-                <label for="longitude">Longitude</label>
-                <input
-                  id="longitude"
-                  name="longitude"
-                  type="number"
-                  step="any"
-                  min="-180"
-                  max="180"
-                />
-              </div>
-            </div>
-            <p class="hint">
-              Fill both or neither. Coordinates are used to display the activity map.
-            </p>
-          </fieldset>
 
           <div class="form-actions">
             <button class="btn" type="submit">Post activity</button>

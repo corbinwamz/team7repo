@@ -31,7 +31,7 @@ function element(tagName = 'div') {
   };
 }
 
-function setup(api) {
+function setup(api, campusMap) {
   const form = element('form');
   form.elements = {
     location: element('input'),
@@ -43,9 +43,19 @@ function setup(api) {
   const queryInput = element('input');
   const results = element('ul');
   const status = element('p');
+  const mapElements = Object.fromEntries(
+    [
+      '.map-canvas',
+      '[role="status"]',
+      '[data-open-map]',
+      '[data-use-center]',
+      '[data-clear-pin]',
+    ].map((selector) => [selector, element()]),
+  );
   const context = vm.createContext({
     api,
-    document: { createElement: element },
+    CampusMap: campusMap,
+    document: { createElement: element, activeElement: mapElements['[data-open-map]'] },
   });
   vm.runInContext(source, context);
   context.LocationPicker.init({
@@ -54,8 +64,9 @@ function setup(api) {
     queryInput,
     results,
     status,
+    picker: campusMap && { querySelector: (selector) => mapElements[selector] },
   });
-  return { form, searchForm, queryInput, results, status };
+  return { form, searchForm, queryInput, results, status, mapElements };
 }
 
 test('searches through the server proxy and saves a selected place', async () => {
@@ -98,4 +109,39 @@ test('does not call the server for a too-short query', async () => {
 
   expect(api.getJson).not.toHaveBeenCalled();
   expect(status.textContent).toBe('Enter at least 2 characters to search.');
+});
+
+test('a pin can be dropped, moved to the map center, and cleared without changing the venue', async () => {
+  const map = element();
+  map.addListener = map.addEventListener;
+  map.getCenter = () => ({ toJSON: () => ({ lat: 43.83, lng: -111.8 }) });
+  const marker = {};
+  const { form, mapElements } = setup(
+    {},
+    {
+      position: (lat, lng) => (lat === '' ? null : { lat, lng }),
+      create: async () => ({
+        map,
+        AdvancedMarkerElement: function () {
+          return marker;
+        },
+      }),
+    },
+  );
+  form.elements.location.value = 'Library, Room 204';
+  await mapElements['[data-open-map]'].handlers.click();
+
+  map.handlers.click({ latLng: { toJSON: () => ({ lat: 43.826, lng: -111.789 }) } });
+  expect(marker.position).toEqual({ lat: 43.826, lng: -111.789 });
+  expect(form.elements.latitude.value).toBe(43.826);
+  expect(form.elements.longitude.value).toBe(-111.789);
+
+  mapElements['[data-use-center]'].handlers.click();
+  expect(marker.position).toEqual({ lat: 43.83, lng: -111.8 });
+
+  mapElements['[data-clear-pin]'].handlers.click();
+  expect(marker.map).toBeNull();
+  expect(form.elements.latitude.value).toBe('');
+  expect(form.elements.longitude.value).toBe('');
+  expect(form.elements.location.value).toBe('Library, Room 204');
 });

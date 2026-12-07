@@ -287,12 +287,19 @@
   line-height: 1.7;
 }
 .activity-page .detail-grid {
-  grid-template-columns: minmax(0, 1fr) 290px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
 }
-.activity-page .detail-grid > div,
-.activity-page .detail-grid > aside {
-  min-width: 0;
+.activity-page .detail-grid > .card {
+  margin-top: 0;
+}
+.activity-page .detail-info-column {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-self: stretch;
+}
+.activity-page .detail-discussion-card {
+  grid-column: 1 / -1;
 }
 .activity-page #activity-title {
   color: var(--text);
@@ -426,25 +433,6 @@
   overflow-wrap: anywhere;
   font-size: 0.82rem;
 }
-.activity-page #activity-map {
-  margin-top: 1rem;
-  border-radius: 10px;
-  overflow-wrap: anywhere;
-}
-.activity-page #activity-map img {
-  display: block;
-  max-width: 100%;
-  border-radius: 10px;
-}
-.activity-page .map-placeholder {
-  min-height: 160px;
-  height: auto;
-  padding: 1rem;
-  background: #f5f8fd;
-  border: 1px dashed #c9d8eb;
-  font-size: 0.8rem;
-  text-align: center;
-}
 .activity-page .site-footer {
   padding: 0.5rem 1rem 2rem;
   font-size: 0.7rem;
@@ -457,7 +445,6 @@
     padding-right: 1.25rem;
   }
   .activity-page .detail-grid {
-    grid-template-columns: minmax(0, 1fr) 250px;
     gap: 1rem;
   }
   .activity-page .card {
@@ -467,14 +454,6 @@
 @media (max-width: 760px) {
   .activity-page .detail-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .activity-page .detail-grid > aside {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 1rem;
-  }
-  .activity-page .detail-grid > aside > .card {
-    margin: 0;
   }
 }
 @media (max-width: 600px) {
@@ -501,8 +480,7 @@
   .activity-page .nav {
     gap: 0.1rem;
   }
-  .activity-page .form-row,
-  .activity-page .detail-grid > aside {
+  .activity-page .form-row {
     grid-template-columns: minmax(0, 1fr);
   }
   .activity-page .card {

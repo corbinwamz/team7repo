@@ -13,6 +13,7 @@
     queryInput: document.querySelector('#location-search'),
     results: document.querySelector('#location-results'),
     status: document.querySelector('#location-search-status'),
+    picker: document.querySelector('#activity-pin-picker'),
   });
 
   function optionalNumber(value) {
@@ -32,18 +33,6 @@
       Number.isFinite(date.getTime()) ? '' : 'Please enter a valid date and time.',
     );
 
-    const latitude = form.elements.latitude;
-    const longitude = form.elements.longitude;
-    const missingPair =
-      Boolean(latitude.value.trim()) !== Boolean(longitude.value.trim());
-    latitude.setCustomValidity(
-      missingPair && !latitude.value.trim() ? 'Enter latitude as well as longitude.' : '',
-    );
-    longitude.setCustomValidity(
-      missingPair && !longitude.value.trim()
-        ? 'Enter longitude as well as latitude.'
-        : '',
-    );
     return form.reportValidity();
   }
 
