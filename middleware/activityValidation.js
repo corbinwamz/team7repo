@@ -53,6 +53,25 @@ const activityIdValidation = [
 ];
 
 const activityValidation = [
+  body('capacity')
+    .optional()
+    .custom((value) => {
+      if (value === null || (typeof value === 'string' && value.trim() === ''))
+        return true;
+      if (typeof value !== 'number' && typeof value !== 'string') return false;
+      if (typeof value === 'string' && !/^\d+$/.test(value.trim())) return false;
+      const capacity = Number(value);
+      return Number.isInteger(capacity) && capacity >= 1 && capacity <= 100000;
+    })
+    .withMessage(
+      'Attendance limit must be a whole number from 1 to 100000, or blank for unlimited',
+    )
+    .bail()
+    .customSanitizer((value) =>
+      value === null || (typeof value === 'string' && value.trim() === '')
+        ? null
+        : Number(value),
+    ),
   body('title')
     .isString()
     .withMessage('Title is required')

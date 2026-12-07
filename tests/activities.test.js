@@ -1,7 +1,7 @@
 const request = require('supertest');
 const bcrypt = require('bcryptjs');
 
-jest.mock('../models/db', () => ({ query: jest.fn() }));
+jest.mock('../models/db', () => ({ query: jest.fn(), pool: { connect: jest.fn() } }));
 jest.mock('../models/user', () => ({
   findByUsername: jest.fn(),
   create: jest.fn(),
@@ -11,6 +11,7 @@ jest.mock('../models/user', () => ({
 const db = require('../models/db');
 const User = require('../models/user');
 const createApp = require('../app');
+const client = { query: jest.fn(), release: jest.fn() };
 
 const input = {
   title: 'Board Game Night',
@@ -27,6 +28,7 @@ const activity = {
   latitude: null,
   longitude: null,
   goingCount: 2,
+  capacity: null,
 };
 
 describe('activity routes through the application', () => {
@@ -39,6 +41,7 @@ describe('activity routes through the application', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    db.pool.connect.mockResolvedValue(client);
     app = createApp();
     User.findByUsername.mockResolvedValue({
       id: 42,
@@ -134,6 +137,7 @@ describe('activity routes through the application', () => {
       input.description,
       null,
       null,
+      null,
     ]);
   });
 
@@ -158,6 +162,7 @@ describe('activity routes through the application', () => {
       input.description,
       null,
       null,
+      null,
     ]);
   });
 
@@ -170,7 +175,7 @@ describe('activity routes through the application', () => {
       longitude: 0,
     });
     expect(res.status).toBe(201);
-    expect(db.query.mock.calls[0][1].slice(-2)).toEqual([0, 0]);
+    expect(db.query.mock.calls[0][1].slice(5, 7)).toEqual([0, 0]);
   });
 
   test.each([
@@ -232,9 +237,14 @@ describe('activity routes through the application', () => {
 
   test("PUT updates the owner's activity and clears omitted coordinates", async () => {
     const agent = await login();
-    db.query.mockResolvedValueOnce({ rows: [activity] }).mockResolvedValueOnce({
-      rows: [{ ...activity, title: 'Updated title' }],
-    });
+    db.query
+      .mockResolvedValueOnce({ rows: [activity] })
+      .mockResolvedValueOnce({ rows: [{ ...activity, title: 'Updated title' }] });
+    client.query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [activity] })
+      .mockResolvedValueOnce({ rows: [{ ...activity, title: 'Updated title' }] })
+      .mockResolvedValueOnce({ rows: [] });
     const res = await agent
       .put('/activities/12')
       .send({ ...input, title: 'Updated title' });
@@ -242,7 +252,7 @@ describe('activity routes through the application', () => {
     expect(res.body.activity.title).toBe('Updated title');
     expect(res.body.activity.creatorUsername).toBe('student');
     expect(res.body.activity.goingCount).toBe(2);
-    const [sql, params] = db.query.mock.calls[1];
+    const [sql, params] = client.query.mock.calls[2];
     expect(sql).toContain('UPDATE activities');
     expect(sql).toContain('updated_at = now()');
     expect(params).toEqual([
@@ -251,6 +261,7 @@ describe('activity routes through the application', () => {
       input.startsAt,
       input.location,
       input.description,
+      null,
       null,
       null,
     ]);
@@ -282,6 +293,7 @@ describe('activity routes through the application', () => {
       db.query
         .mockResolvedValueOnce({ rows: [activity] })
         .mockResolvedValueOnce({ rows: [] });
+      client.query.mockResolvedValue({ rows: [] });
       const res = await agent[method]('/activities/12').send(input);
       expect(res.status).toBe(404);
       expect(res.body).toEqual({ error: 'Activity not found' });

@@ -42,6 +42,10 @@ CREATE TABLE IF NOT EXISTS activities (
 CREATE INDEX IF NOT EXISTS activities_starts_at_idx ON activities (starts_at);
 CREATE INDEX IF NOT EXISTS activities_creator_id_idx ON activities (creator_id);
 
+-- Existing activities remain unlimited; rerunning initialization preserves limits.
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS capacity INTEGER
+  CHECK (capacity BETWEEN 1 AND 100000);
+
 CREATE TABLE IF NOT EXISTS attendance (
   user_id     INTEGER     NOT NULL REFERENCES users (id)      ON DELETE CASCADE,
   activity_id INTEGER     NOT NULL REFERENCES activities (id) ON DELETE CASCADE,

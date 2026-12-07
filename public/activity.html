@@ -36,6 +36,10 @@
       <a class="back-link" href="index.html">← Back to feed</a>
 
       <div class="alert" id="activity-error" role="alert"></div>
+      <p id="activity-login-hint" hidden>
+        <a href="login.html" target="_blank" rel="noopener">Sign in in a new tab</a>, then
+        return here to try again. Your draft stays on this page.
+      </p>
 
       <div class="detail-grid">
         <!-- Left column: activity + discussion -->
@@ -78,6 +82,10 @@
             <ul class="comments" id="comment-list"></ul>
 
             <div class="alert" id="comment-error" role="alert"></div>
+            <p id="comment-status" class="small" role="status">Loading discussion…</p>
+            <button id="comments-retry" class="btn btn-secondary" type="button" hidden>
+              Retry loading discussion
+            </button>
 
             <!-- POST /activities/:id/comments  body: { message } -->
             <form id="comment-form">
@@ -88,9 +96,10 @@
                   name="message"
                   maxlength="2000"
                   required
+                  disabled
                 ></textarea>
               </div>
-              <button class="btn" type="submit">Post comment</button>
+              <button class="btn" type="submit" disabled>Post comment</button>
             </form>
           </section>
         </div>
@@ -100,10 +109,16 @@
           <section class="card" aria-labelledby="attendance-heading">
             <h2 id="attendance-heading">Who's going</h2>
             <p><span class="badge" id="attendee-count">0 going</span></p>
+            <p id="attendance-capacity" class="small"></p>
+            <p id="attendance-status" class="small" role="status">Loading attendance…</p>
+            <div class="alert" id="attendance-error" role="alert"></div>
+            <button id="attendance-retry" class="btn btn-secondary" type="button" hidden>
+              Retry loading attendance
+            </button>
 
             <!-- POST /activities/:id/attendance to join; DELETE to withdraw.
                  Toggle label to "Can't make it" when the user is already going. -->
-            <button class="btn btn-block" type="button" id="attend-toggle">
+            <button class="btn btn-block" type="button" id="attend-toggle" disabled>
               I'm Going
             </button>
 

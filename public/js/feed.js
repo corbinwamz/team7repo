@@ -10,6 +10,13 @@
   const emptyTitle = emptyState.querySelector('h3');
   const error = document.querySelector('#feed-error');
   const status = document.querySelector('#feed-status');
+  const loginHint = document.querySelector('#feed-login-hint');
+  const filters = {
+    q: searchInput,
+    location: document.querySelector('#filter-location'),
+    from: document.querySelector('#filter-from'),
+    to: document.querySelector('#filter-to'),
+  };
   let latestRequest = 0;
 
   function element(tag, className, text) {
@@ -82,6 +89,18 @@
     arrow.setAttribute('aria-hidden', 'true');
     link.append(arrow);
     footer.append(link);
+    const goingCount = activity.goingCount ?? 0;
+    const remaining =
+      activity.capacity == null ? null : Math.max(0, activity.capacity - goingCount);
+    footer.append(
+      element(
+        'span',
+        'activity-capacity',
+        activity.capacity == null
+          ? `${goingCount} going · No attendance limit`
+          : `${goingCount} / ${activity.capacity} going · ${remaining === 0 ? 'Full' : `${remaining} ${remaining === 1 ? 'spot' : 'spots'} left`}`,
+      ),
+    );
     article.append(host, body, footer);
     return article;
   }
@@ -95,34 +114,75 @@
       ? 'No activities match your search. Try another search or clear it to see everything.'
       : 'No activities yet. Start a plan and invite campus to join.';
     status.textContent = query
-      ? `${activities.length} ${activities.length === 1 ? 'activity' : 'activities'} found for “${query}”`
+      ? `${activities.length} ${activities.length === 1 ? 'activity' : 'activities'} found for ${query}`
       : `${activities.length} ${activities.length === 1 ? 'activity' : 'activities'} to explore`;
   }
 
   function getSearchUrl() {
     const params = new URLSearchParams();
-    const query = searchInput.value.trim();
-    if (query) params.set('q', query);
+    for (const [name, input] of Object.entries(filters)) {
+      const value = input.value.trim();
+      if (value) params.set(name, value);
+    }
     const url = new URL(globalThis.location.href);
     url.search = params.toString();
     return url;
   }
 
   function updateSearchActions() {
-    const activeQuery = new URLSearchParams(globalThis.location.search).get('q') || '';
+    const active = new URLSearchParams(globalThis.location.search);
     form.setAttribute(
       'data-has-query',
-      String(Boolean(searchInput.value.trim() || activeQuery.trim())),
+      String(
+        Object.entries(filters).some(
+          ([name, input]) => input.value.trim() || active.get(name)?.trim(),
+        ),
+      ),
     );
   }
 
-  searchInput.addEventListener('input', updateSearchActions);
+  for (const input of Object.values(filters))
+    input.addEventListener('input', updateSearchActions);
+
+  function restoreFilters() {
+    const params = new URLSearchParams(globalThis.location.search);
+    for (const [name, input] of Object.entries(filters))
+      input.value = params.get(name) || '';
+    updateSearchActions();
+  }
+
+  function filterSummary(params) {
+    const parts = [];
+    if (params.get('q')) parts.push(`“${params.get('q')}”`);
+    if (params.get('location')) parts.push(`location “${params.get('location')}”`);
+    if (params.get('from')) parts.push(`from ${params.get('from')}`);
+    if (params.get('to')) parts.push(`through ${params.get('to')}`);
+    return parts.join(' · ');
+  }
+
+  function validDateRange() {
+    if (filters.from.value && filters.to.value && filters.from.value > filters.to.value) {
+      error.textContent = 'Through date must be on or after From date.';
+      filters.to.focus?.();
+      return false;
+    }
+    return true;
+  }
 
   async function loadActivities() {
     const request = ++latestRequest;
     const url = getSearchUrl();
-    const query = url.searchParams.get('q') || '';
+    const query = filterSummary(url.searchParams);
     error.textContent = '';
+    loginHint.hidden = true;
+    if (!validDateRange()) {
+      feed.replaceChildren();
+      feed.hidden = true;
+      emptyState.hidden = true;
+      status.textContent = '';
+      feed.setAttribute('aria-busy', 'false');
+      return;
+    }
     feed.replaceChildren();
     feed.hidden = false;
     feed.setAttribute('aria-busy', 'true');
@@ -132,12 +192,20 @@
       const data = await api.getJson(`/activities${url.search}`);
       if (request !== latestRequest) return;
       renderActivities(Array.isArray(data.activities) ? data.activities : [], query);
-    } catch {
+    } catch (failure) {
       if (request !== latestRequest) return;
       feed.hidden = true;
       emptyState.hidden = true;
       status.textContent = '';
-      error.textContent = 'Unable to load activities. Use Search to try again.';
+      if (failure.status === 401) {
+        error.textContent = 'Your session has expired. Sign in to browse activities.';
+        loginHint.hidden = false;
+      } else {
+        error.textContent =
+          failure.status === 400
+            ? failure.message
+            : 'Unable to load activities. Use Search to try again.';
+      }
     } finally {
       if (request === latestRequest) feed.setAttribute('aria-busy', 'false');
     }
@@ -145,6 +213,7 @@
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    if (!validDateRange()) return;
     const url = getSearchUrl();
     globalThis.history.pushState({}, '', url);
     updateSearchActions();
@@ -152,7 +221,7 @@
   });
 
   clearButton.addEventListener('click', () => {
-    searchInput.value = '';
+    for (const input of Object.values(filters)) input.value = '';
     const url = new URL(globalThis.location.href);
     url.search = '';
     globalThis.history.pushState({}, '', url);
@@ -161,12 +230,10 @@
   });
 
   globalThis.addEventListener('popstate', () => {
-    searchInput.value = new URLSearchParams(globalThis.location.search).get('q') || '';
-    updateSearchActions();
+    restoreFilters();
     loadActivities();
   });
 
-  searchInput.value = new URLSearchParams(globalThis.location.search).get('q') || '';
-  updateSearchActions();
+  restoreFilters();
   loadActivities();
 })();

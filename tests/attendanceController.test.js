@@ -57,9 +57,7 @@ describe('attendance routes and controller', () => {
 
   test('GET works for a signed-out user', async () => {
     Activity.findById.mockResolvedValue({ id: 9 });
-    Attendance.listByActivity.mockResolvedValue([
-      { userId: 4, username: 'wolf' },
-    ]);
+    Attendance.listByActivity.mockResolvedValue([{ userId: 4, username: 'wolf' }]);
 
     const res = await request(app).get('/activities/9/attendance');
 
@@ -91,9 +89,7 @@ describe('attendance routes and controller', () => {
       activityId: 9,
       status: 'going',
     });
-    Attendance.listByActivity.mockResolvedValue([
-      { userId: 4, username: 'wolf' },
-    ]);
+    Attendance.listByActivity.mockResolvedValue([{ userId: 4, username: 'wolf' }]);
 
     const res = await request(app)
       .post('/activities/9/attendance')
@@ -126,5 +122,62 @@ describe('attendance routes and controller', () => {
     expect(res.status).toBe(400);
     expect(Activity.findById).not.toHaveBeenCalled();
     expect(Attendance.listByActivity).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [null, null, false],
+    [1, 0, true],
+    [3, 2, false],
+  ])(
+    'GET reports capacity %p and remaining/full state',
+    async (capacity, remainingSpots, isFull) => {
+      Activity.findById.mockResolvedValue({ id: 9, capacity });
+      Attendance.listByActivity.mockResolvedValue([{ userId: 4 }]);
+      const response = await request(app).get('/activities/9/attendance');
+      expect(response.body.attendance).toMatchObject({
+        capacity,
+        remainingSpots,
+        isFull,
+      });
+    },
+  );
+
+  test('POST duplicate at capacity succeeds and uses post-mutation limit', async () => {
+    Activity.findById
+      .mockResolvedValueOnce({ id: 9, capacity: 2 })
+      .mockResolvedValueOnce({ id: 9, capacity: 1 });
+    Attendance.setGoing.mockResolvedValue({ userId: 4, status: 'going' });
+    Attendance.listByActivity.mockResolvedValue([{ userId: 4 }]);
+    const response = await request(app)
+      .post('/activities/9/attendance')
+      .set('x-test-user-id', '4');
+    expect(response.status).toBe(200);
+    expect(response.body.attendance).toMatchObject({
+      capacity: 1,
+      remainingSpots: 0,
+      isFull: true,
+      currentUserGoing: true,
+    });
+  });
+
+  test.each([
+    ['ACTIVITY_FULL', 409, 'This activity is full'],
+    ['ACTIVITY_NOT_FOUND', 404, 'Activity not found'],
+  ])('POST maps %s to an expected JSON failure', async (code, status, error) => {
+    Activity.findById.mockResolvedValue({ id: 9, capacity: 1 });
+    Attendance.setGoing.mockRejectedValue(Object.assign(new Error(error), { code }));
+    const response = await request(app)
+      .post('/activities/9/attendance')
+      .set('x-test-user-id', '4');
+    expect(response.status).toBe(status);
+    expect(response.body).toEqual({ error });
+    expect(Attendance.listByActivity).not.toHaveBeenCalled();
+  });
+
+  test('DELETE needs authentication before any lookup or mutation', async () => {
+    const response = await request(app).delete('/activities/9/attendance');
+    expect(response.status).toBe(401);
+    expect(Activity.findById).not.toHaveBeenCalled();
+    expect(Attendance.setWithdrawn).not.toHaveBeenCalled();
   });
 });

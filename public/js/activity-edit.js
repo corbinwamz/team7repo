@@ -5,8 +5,12 @@
   const form = document.querySelector('#activity-edit-form');
   const errorBox = document.querySelector('#activity-error');
   const submitButton = form.querySelector('button[type="submit"]');
+  const loginHint = document.querySelector('#activity-login-hint');
   let originalStartsAt = null;
   let originalLocalStartsAt = '';
+  let loaded = false;
+  let saving = false;
+  submitButton.disabled = true;
 
   LocationPicker.init({
     form,
@@ -57,12 +61,15 @@
       form.elements.startsAt.value = originalLocalStartsAt;
       form.elements.location.value = activity.location;
       form.elements.description.value = activity.description;
+      form.elements.capacity.value = String(activity.capacity ?? '');
       form.elements.latitude.value = activity.latitude ?? '';
       form.elements.longitude.value = activity.longitude ?? '';
 
       for (const link of document.querySelectorAll('a[href="activity.html?id=1"]')) {
         link.href = `activity.html?id=${encodeURIComponent(activityId)}`;
       }
+      loaded = true;
+      submitButton.disabled = false;
     } catch (error) {
       if (error.status === 401) {
         globalThis.location.assign('login.html');
@@ -76,8 +83,11 @@
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (!loaded || saving) return;
+    saving = true;
 
     errorBox.textContent = '';
+    loginHint.hidden = true;
     submitButton.disabled = true;
     submitButton.textContent = 'Saving…';
 
@@ -92,6 +102,7 @@
             : new Date(localStartsAt).toISOString(),
         location: form.elements.location.value.trim(),
         description: form.elements.description.value.trim(),
+        capacity: optionalNumber(form.elements.capacity.value),
         latitude: optionalNumber(form.elements.latitude.value),
         longitude: optionalNumber(form.elements.longitude.value),
       };
@@ -100,7 +111,13 @@
       globalThis.location.assign(`activity.html?id=${encodeURIComponent(activityId)}`);
     } catch (error) {
       errorBox.textContent = error.message || 'Unable to save activity.';
+      if (error.status === 401) {
+        errorBox.textContent =
+          'Your session has expired. Your changes are still here. Sign in, then try saving again.';
+        loginHint.hidden = false;
+      }
     } finally {
+      saving = false;
       submitButton.disabled = false;
       submitButton.textContent = 'Save changes';
     }

@@ -114,6 +114,22 @@
             <textarea id="description" name="description" required></textarea>
           </div>
 
+          <div class="form-field">
+            <label for="capacity">Attendance limit (optional)</label>
+            <input
+              id="capacity"
+              name="capacity"
+              type="number"
+              min="1"
+              max="100000"
+              step="1"
+              aria-describedby="capacity-hint"
+            />
+            <p class="hint" id="capacity-hint">
+              Leave blank for unlimited attendance. Hosting does not reserve a spot.
+            </p>
+          </div>
+
           <fieldset>
             <legend>Map coordinates (optional)</legend>
             <div class="form-row">

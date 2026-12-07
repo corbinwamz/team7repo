@@ -137,3 +137,61 @@ test('synchronizes action persistence through submit, Clear and browser history'
   handlers.popstate();
   expect(form.attributes['data-has-query']).toBe('false');
 });
+
+test('hydrates, submits, and clears all filters while restoring browser history', async () => {
+  const { elements, form, input, location, handlers, getJson } = await setupSearch(
+    '?q=games&location=Library&from=2030-01-01&to=2030-01-31',
+  );
+  expect(elements['#filter-location'].value).toBe('Library');
+  expect(elements['#filter-from'].value).toBe('2030-01-01');
+  expect(elements['#filter-to'].value).toBe('2030-01-31');
+  expect(getJson).toHaveBeenLastCalledWith(
+    '/activities?q=games&location=Library&from=2030-01-01&to=2030-01-31',
+  );
+  expect(elements['#feed-status'].textContent).toContain(
+    'location “Library” · from 2030-01-01 · through 2030-01-31',
+  );
+  input.value = '';
+  elements['#filter-location'].value = 'Gym';
+  form.handlers.submit({ preventDefault() {} });
+  expect(location.search).toContain('location=Gym');
+  elements['#clear-search'].handlers.click();
+  for (const selector of ['#filter-location', '#filter-from', '#filter-to'])
+    expect(elements[selector].value).toBe('');
+  expect(location.search).toBe('');
+  location.search = '?location=Park&from=2030-02-01';
+  handlers.popstate();
+  expect(elements['#filter-location'].value).toBe('Park');
+  expect(elements['#filter-from'].value).toBe('2030-02-01');
+  expect(elements['#filter-to'].value).toBe('');
+  expect(getJson).toHaveBeenLastCalledWith('/activities?location=Park&from=2030-02-01');
+});
+
+test('reversed date range shows validation without making a request or changing history', async () => {
+  const { elements, form, location, getJson } = await setupSearch();
+  elements['#filter-from'].value = '2030-02-01';
+  elements['#filter-to'].value = '2030-01-01';
+  form.handlers.submit({ preventDefault() {} });
+  expect(getJson).toHaveBeenCalledTimes(1);
+  expect(location.search).toBe('');
+  expect(elements['#feed-error'].textContent).toContain('on or after');
+});
+
+test('expired feed session shows a sign-in path', async () => {
+  const { elements, form, getJson } = await setupSearch();
+  getJson.mockRejectedValueOnce({ status: 401, message: 'Authentication required' });
+  form.handlers.submit({ preventDefault() {} });
+  await new Promise((resolve) => setImmediate(resolve));
+  expect(elements['#feed-login-hint'].hidden).toBe(false);
+  expect(elements['#feed-error'].textContent).toContain('Sign in');
+  expect(elements['#feed-empty'].hidden).toBe(true);
+});
+
+test('initial invalid date URL settles the loading state without a request', async () => {
+  const { elements, getJson } = await setupSearch('?from=2030-02-01&to=2030-01-01');
+  expect(getJson).not.toHaveBeenCalled();
+  expect(elements['#feed-error'].textContent).toContain('on or after');
+  expect(elements['#feed-status'].textContent).toBe('');
+  expect(elements['#activity-feed'].attributes['aria-busy']).toBe('false');
+  expect(elements['#activity-feed'].hidden).toBe(true);
+});

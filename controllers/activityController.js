@@ -19,7 +19,7 @@ function activityFields(body) {
   const hasCoordinates =
     body.latitude !== undefined && body.latitude !== null && body.latitude !== '';
 
-  return {
+  const fields = {
     title: body.title.trim(),
     startsAt: body.startsAt,
     location: body.location.trim(),
@@ -27,6 +27,9 @@ function activityFields(body) {
     latitude: hasCoordinates ? Number(body.latitude) : null,
     longitude: hasCoordinates ? Number(body.longitude) : null,
   };
+  // Omitted limits preserve an existing activity's capacity for older clients.
+  if (Object.hasOwn(body, 'capacity')) fields.capacity = body.capacity;
+  return fields;
 }
 
 function searchFilters(query) {
@@ -112,15 +115,15 @@ async function updateActivity(req, res, next) {
       return res.status(404).json({ error: 'Activity not found' });
     }
 
-    return res.json({
-      activity: {
-        ...activity,
-        creatorUsername: existing.creatorUsername,
-        creatorName: existing.creatorName,
-        goingCount: existing.goingCount,
-      },
-    });
+    const refreshed = await Activity.findById(req.params.id);
+    if (!refreshed) return res.status(404).json({ error: 'Activity not found' });
+    return res.json({ activity: refreshed });
   } catch (err) {
+    if (err.code === 'CAPACITY_BELOW_ATTENDANCE') {
+      return res
+        .status(409)
+        .json({ error: 'Attendance limit cannot be below the number going' });
+    }
     return next(err);
   }
 }
