@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Activity Map · Campus Activities</title>
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/activity-pages.css" />
+    <link rel="stylesheet" href="css/maps.css" />
+    <script src="js/nav.js" defer></script>
+    <script src="js/api.js" defer></script>
+    <script src="js/campus-map.js" defer></script>
+    <script src="js/activity-map.js" defer></script>
+  </head>
+  <body class="activity-page">
+    <a class="skip-link" href="#main-content">Skip to activity map</a>
+    <header class="site-header">
+      <div class="inner">
+        <a class="brand" href="index.html"
+          ><span class="brand-mark" aria-hidden="true">c.</span> Campus Activities</a
+        >
+        <nav class="nav" aria-label="Main">
+          <a href="index.html">Feed</a>
+          <a href="map.html" aria-current="page">Map</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main-content" tabindex="-1">
+      <div class="activity-page-heading">
+        <h1>Activity map</h1>
+        <p>Select a pin to see what’s happening there.</p>
+      </div>
+      <p id="activity-map-status" role="status">Loading activities…</p>
+      <div class="activity-map-layout">
+        <div
+          class="map-canvas"
+          id="activity-map-canvas"
+          aria-label="Map of activity locations"
+          hidden
+        ></div>
+        <section
+          class="card activity-map-list"
+          id="mapped-activities"
+          aria-labelledby="mapped-heading"
+          hidden
+        >
+          <h2 id="mapped-heading">Activities with pins</h2>
+          <ul id="activity-map-list"></ul>
+        </section>
+      </div>
+      <a class="back-link" href="index.html">← Back to feed</a>
+    </main>
+    <footer class="site-footer">Campus Activities · Team 7</footer>
+  </body>
+</html>

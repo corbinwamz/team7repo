@@ -49,6 +49,7 @@
 
     nav.replaceChildren(
       link('index.html', 'Feed'),
+      link('map.html', 'Map'),
       link('activity-new.html', 'Create'),
       link('profile.html', user?.username ? `@${user.username}` : 'Profile'),
       form,

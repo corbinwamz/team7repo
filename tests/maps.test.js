@@ -128,3 +128,69 @@ describe('place search route', () => {
     });
   });
 });
+
+describe('map images and browser configuration', () => {
+  let app;
+  let fetchMock;
+
+  beforeEach(() => {
+    fetchMock = jest.spyOn(globalThis, 'fetch');
+    process.env.GOOGLE_MAPS_API_KEY = 'private-maps-key';
+    process.env.GOOGLE_MAPS_BROWSER_API_KEY = 'browser-maps-key';
+    process.env.GOOGLE_MAPS_MAP_ID = 'campus-map-id';
+    app = createApp();
+  });
+
+  afterEach(() => {
+    fetchMock.mockRestore();
+    delete process.env.GOOGLE_MAPS_API_KEY;
+    delete process.env.GOOGLE_MAPS_BROWSER_API_KEY;
+    delete process.env.GOOGLE_MAPS_MAP_ID;
+  });
+
+  test('serves only browser map configuration and allows the Google Maps script', async () => {
+    const response = await request(app).get('/api/maps/config').expect(200);
+    expect(response.body).toEqual({
+      browserApiKey: 'browser-maps-key',
+      mapId: 'campus-map-id',
+    });
+    const page = await request(app).get('/map.html').expect(200);
+    expect(page.headers['content-security-policy']).toContain(
+      "script-src 'self' https://maps.googleapis.com",
+    );
+  });
+
+  test('refuses to serve the server key as browser config', async () => {
+    process.env.GOOGLE_MAPS_BROWSER_API_KEY = process.env.GOOGLE_MAPS_API_KEY;
+    await request(createApp()).get('/api/maps/config').expect(503);
+  });
+
+  test('proxies the provider image and positions its marker at the saved coordinates', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('image bytes', {
+        headers: { 'Content-Type': 'image/png' },
+      }),
+    );
+    const response = await request(app)
+      .get('/api/maps/static?lat=0&lng=-111.789')
+      .expect(200);
+    expect(response.headers['content-type']).toBe('image/png');
+    expect(response.body.toString()).toBe('image bytes');
+    const url = new URL(fetchMock.mock.calls[0][0]);
+    expect(url.searchParams.get('markers')).toBe('color:red|0,-111.789');
+    expect(url.searchParams.get('key')).toBe('private-maps-key');
+  });
+
+  test.each(['lat=&lng=0', 'lat=0&lat=1&lng=0'])(
+    'rejects invalid coordinates (%s) before requesting an image',
+    async (query) => {
+      await request(app).get(`/api/maps/static?${query}`).expect(400);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  test('returns a gateway timeout for an upstream timeout', async () => {
+    fetchMock.mockRejectedValue(new DOMException('timed out', 'TimeoutError'));
+    await request(app).get('/api/maps/static?lat=0&lng=0').expect(504);
+  });
+});

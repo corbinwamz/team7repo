@@ -22,6 +22,25 @@ function createApp() {
       contentSecurityPolicy: {
         directives: {
           imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
+          ...(process.env.GOOGLE_MAPS_BROWSER_API_KEY && {
+            scriptSrc: [
+              "'self'",
+              'https://maps.googleapis.com',
+              'https://maps.gstatic.com',
+            ],
+            connectSrc: [
+              "'self'",
+              'https://*.googleapis.com',
+              'https://*.gstatic.com',
+              'https://*.google.com',
+              'data:',
+              'blob:',
+            ],
+            styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+            fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+            frameSrc: ['https://*.google.com'],
+            workerSrc: ['blob:'],
+          }),
         },
       },
     }),

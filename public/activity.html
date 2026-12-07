@@ -8,9 +8,11 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="css/styles.css" />
     <link rel="stylesheet" href="css/activity-pages.css" />
+    <link rel="stylesheet" href="css/maps.css" />
     <script src="js/nav.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/logout.js" defer></script>
+    <script src="js/campus-map.js" defer></script>
     <script src="js/activity-detail.js" defer></script>
   </head>
   <body class="activity-page detail-page">
@@ -38,8 +40,7 @@
       <div class="alert" id="activity-error" role="alert"></div>
 
       <div class="detail-grid">
-        <!-- Left column: activity + discussion -->
-        <div>
+        <div class="detail-info-column">
           <article class="card" id="activity-detail">
             <p class="eyebrow">CAMPUS ACTIVITY</p>
             <h1 id="activity-title">Loading activity…</h1>
@@ -68,35 +69,6 @@
             </div>
           </article>
 
-          <section class="card" aria-labelledby="discussion-heading">
-            <h2 id="discussion-heading">Discussion</h2>
-            <p class="section-intro">
-              Ask a question, say hello, or sort out the details.
-            </p>
-
-            <!-- GET /activities/:id/comments fills this list. -->
-            <ul class="comments" id="comment-list"></ul>
-
-            <div class="alert" id="comment-error" role="alert"></div>
-
-            <!-- POST /activities/:id/comments  body: { message } -->
-            <form id="comment-form">
-              <div class="form-field">
-                <label for="message">Add a comment</label>
-                <textarea
-                  id="message"
-                  name="message"
-                  maxlength="2000"
-                  required
-                ></textarea>
-              </div>
-              <button class="btn" type="submit">Post comment</button>
-            </form>
-          </section>
-        </div>
-
-        <!-- Right column: attendance + map -->
-        <aside>
           <section class="card" aria-labelledby="attendance-heading">
             <h2 id="attendance-heading">Who's going</h2>
             <p><span class="badge" id="attendee-count">0 going</span></p>
@@ -109,12 +81,38 @@
 
             <ul class="attendee-list" id="attendee-list"></ul>
           </section>
+        </div>
 
-          <section class="card" aria-labelledby="map-heading">
-            <h2 id="map-heading">Map</h2>
-            <div class="map-placeholder" id="activity-map">No map location provided.</div>
-          </section>
-        </aside>
+        <section class="card detail-map-card" aria-labelledby="map-heading">
+          <h2 id="map-heading">Map</h2>
+          <p class="hint" id="activity-map-status" role="status"></p>
+          <div
+            class="map-canvas"
+            id="activity-map"
+            aria-label="Activity location map"
+            hidden
+          ></div>
+          <a class="btn btn-secondary" id="activity-directions" hidden>Open in Maps</a>
+        </section>
+
+        <section class="card detail-discussion-card" aria-labelledby="discussion-heading">
+          <h2 id="discussion-heading">Discussion</h2>
+          <p class="section-intro">Ask a question, say hello, or sort out the details.</p>
+
+          <!-- GET /activities/:id/comments fills this list. -->
+          <ul class="comments" id="comment-list"></ul>
+
+          <div class="alert" id="comment-error" role="alert"></div>
+
+          <!-- POST /activities/:id/comments  body: { message } -->
+          <form id="comment-form">
+            <div class="form-field">
+              <label for="message">Add a comment</label>
+              <textarea id="message" name="message" maxlength="2000" required></textarea>
+            </div>
+            <button class="btn" type="submit">Post comment</button>
+          </form>
+        </section>
       </div>
     </main>
 

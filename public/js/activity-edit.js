@@ -8,14 +8,6 @@
   let originalStartsAt = null;
   let originalLocalStartsAt = '';
 
-  LocationPicker.init({
-    form,
-    searchForm: document.querySelector('#location-search-form'),
-    queryInput: document.querySelector('#location-search'),
-    results: document.querySelector('#location-results'),
-    status: document.querySelector('#location-search-status'),
-  });
-
   function toLocalDateTime(value) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '';
@@ -59,6 +51,15 @@
       form.elements.description.value = activity.description;
       form.elements.latitude.value = activity.latitude ?? '';
       form.elements.longitude.value = activity.longitude ?? '';
+      LocationPicker.init({
+        form,
+        searchForm: document.querySelector('#location-search-form'),
+        queryInput: document.querySelector('#location-search'),
+        results: document.querySelector('#location-results'),
+        status: document.querySelector('#location-search-status'),
+        picker: document.querySelector('#activity-pin-picker'),
+      });
+      form.hidden = false;
 
       for (const link of document.querySelectorAll('a[href="activity.html?id=1"]')) {
         link.href = `activity.html?id=${encodeURIComponent(activityId)}`;
