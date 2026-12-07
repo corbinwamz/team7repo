@@ -267,4 +267,87 @@ describe('activity controller', () => {
     expect(res.status).toBe(400);
     expect(Activity.findById).not.toHaveBeenCalled();
   });
+
+  test.each([1, 100000, ' 12 ', null, ''])(
+    'POST normalizes capacity %p',
+    async (capacity) => {
+      const normalized = capacity === null || capacity === '' ? null : Number(capacity);
+      Activity.create.mockResolvedValue({
+        id: 12,
+        ...validActivity,
+        capacity: normalized,
+      });
+      const response = await request(app)
+        .post('/activities')
+        .set('x-test-user-id', '42')
+        .send({ ...validActivity, capacity });
+      expect(response.status).toBe(201);
+      expect(Activity.create.mock.calls[0][0].capacity).toBe(normalized);
+      expect(response.body.activity.capacity).toBe(normalized);
+    },
+  );
+
+  test.each([0, -1, 100001, 1.5, true, false, [], [2], {}, '2.5', '1e2'])(
+    'rejects invalid capacity %p before writes',
+    async (capacity) => {
+      for (const method of ['post', 'put']) {
+        const endpoint = method === 'post' ? '/activities' : '/activities/12';
+        const pending = request(app)[method](endpoint);
+        const response = await pending
+          .set('x-test-user-id', '42')
+          .send({ ...validActivity, capacity });
+        expect(response.status).toBe(400);
+        expect(response.body.details).toContainEqual(
+          expect.objectContaining({ field: 'capacity' }),
+        );
+      }
+      expect(Activity.create).not.toHaveBeenCalled();
+      expect(Activity.update).not.toHaveBeenCalled();
+      expect(Activity.findById).not.toHaveBeenCalled();
+    },
+  );
+
+  test('PUT distinguishes omitted capacity from explicit unlimited and returns fresh counts', async () => {
+    const initial = {
+      id: 12,
+      creatorId: 42,
+      ...validActivity,
+      capacity: 2,
+      goingCount: 1,
+    };
+    const updated = { ...initial, capacity: null, goingCount: 2 };
+    Activity.findById
+      .mockResolvedValueOnce(initial)
+      .mockResolvedValueOnce(initial)
+      .mockResolvedValueOnce(initial)
+      .mockResolvedValueOnce(updated);
+    Activity.update.mockResolvedValue(initial);
+    const agent = request(app);
+    expect(
+      (await agent.put('/activities/12').set('x-test-user-id', '42').send(validActivity))
+        .status,
+    ).toBe(200);
+    expect(Activity.update.mock.calls[0][1]).not.toHaveProperty('capacity');
+    const response = await agent
+      .put('/activities/12')
+      .set('x-test-user-id', '42')
+      .send({ ...validActivity, capacity: null });
+    expect(Activity.update.mock.calls[1][1].capacity).toBeNull();
+    expect(response.body.activity).toMatchObject({ capacity: null, goingCount: 2 });
+  });
+
+  test('PUT maps below-attendance capacity rejection to a conflict', async () => {
+    Activity.findById.mockResolvedValue({ id: 12, creatorId: 42 });
+    Activity.update.mockRejectedValue(
+      Object.assign(new Error('limit'), { code: 'CAPACITY_BELOW_ATTENDANCE' }),
+    );
+    const response = await request(app)
+      .put('/activities/12')
+      .set('x-test-user-id', '42')
+      .send({ ...validActivity, capacity: 1 });
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error: 'Attendance limit cannot be below the number going',
+    });
+  });
 });

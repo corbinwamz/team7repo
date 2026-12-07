@@ -1,13 +1,17 @@
 jest.mock('../models/db', () => ({
   query: jest.fn(),
+  pool: { connect: jest.fn() },
 }));
 
 const db = require('../models/db');
 const Activity = require('../models/activity');
+const client = { query: jest.fn(), release: jest.fn() };
 
 describe('activity model database contract', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    client.query.mockReset();
+    db.pool.connect.mockResolvedValue(client);
   });
 
   test('list returns activities ordered by start time', async () => {
@@ -44,6 +48,8 @@ describe('activity model database contract', () => {
 
     const [sql, params] = db.query.mock.calls[0];
     expect(sql).toContain('a.title ILIKE $1');
+    expect(sql).toContain('u.username ILIKE $1');
+    expect(sql).toContain('u.name ILIKE $1');
     expect(sql).toContain('a.location ILIKE $2');
     expect(sql).toContain('a.starts_at >= $3::date');
     expect(sql).toContain("a.starts_at < ($4::date + INTERVAL '1 day')");
@@ -98,11 +104,17 @@ describe('activity model database contract', () => {
       'Build robots.',
       43.826,
       -111.789,
+      null,
     ]);
   });
 
   test('update changes editable fields and refreshes updated_at', async () => {
-    db.query.mockResolvedValue({ rows: [{ id: 11, title: 'Updated' }] });
+    client.query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: 11, capacity: 5 }] })
+      .mockResolvedValueOnce({ rows: [{ count: 2 }] })
+      .mockResolvedValueOnce({ rows: [{ id: 11, title: 'Updated', capacity: 5 }] })
+      .mockResolvedValueOnce({ rows: [] });
 
     await Activity.update(11, {
       title: 'Updated',
@@ -113,7 +125,7 @@ describe('activity model database contract', () => {
       longitude: null,
     });
 
-    const [sql, params] = db.query.mock.calls[0];
+    const [sql, params] = client.query.mock.calls[3];
     expect(sql).toContain('UPDATE activities');
     expect(sql).toContain('updated_at = now()');
     expect(sql).toContain('WHERE id = $1');
@@ -125,7 +137,47 @@ describe('activity model database contract', () => {
       'Updated description.',
       null,
       null,
+      5,
     ]);
+    expect(client.query.mock.calls[1][0]).toContain('FOR UPDATE');
+    expect(client.query).toHaveBeenLastCalledWith('COMMIT');
+    expect(client.release).toHaveBeenCalledTimes(1);
+  });
+
+  test('rejects a limit below attendance without updating the activity', async () => {
+    client.query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: 11, capacity: 5 }] })
+      .mockResolvedValueOnce({ rows: [{ count: 3 }] })
+      .mockResolvedValueOnce({ rows: [] });
+    await expect(Activity.update(11, { capacity: 2 })).rejects.toMatchObject({
+      code: 'CAPACITY_BELOW_ATTENDANCE',
+    });
+    expect(
+      client.query.mock.calls.some(([sql]) => sql.includes('UPDATE activities')),
+    ).toBe(false);
+    expect(client.query).toHaveBeenLastCalledWith('ROLLBACK');
+    expect(client.release).toHaveBeenCalledTimes(1);
+  });
+
+  test('explicit null clears the limit without changing other update values', async () => {
+    client.query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: 11, capacity: 5 }] })
+      .mockResolvedValueOnce({ rows: [{ id: 11, capacity: null }] })
+      .mockResolvedValueOnce({ rows: [] });
+    expect(await Activity.update(11, { title: 'Unlimited', capacity: null })).toEqual({
+      id: 11,
+      capacity: null,
+    });
+    expect(client.query.mock.calls[2][1][7]).toBeNull();
+  });
+
+  test('missing activity returns null and closes the transaction', async () => {
+    client.query.mockResolvedValue({ rows: [] });
+    expect(await Activity.update(404, { capacity: 2 })).toBeNull();
+    expect(client.query).toHaveBeenLastCalledWith('ROLLBACK');
+    expect(client.release).toHaveBeenCalledTimes(1);
   });
 
   test('deleteById deletes only the requested activity', async () => {

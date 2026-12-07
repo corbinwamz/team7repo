@@ -217,6 +217,12 @@ See [WORKFLOW.md](WORKFLOW.md) for the complete workflow and conflict recovery g
 
 ## Production configuration
 
+Before deploying this version, run `npm run db:init` against the intended application
+database. It adds the nullable activity `capacity` column; existing activities stay
+unlimited and rerunning initialization preserves saved limits and existing data.
+The application does not migrate tables automatically. See
+[LAUNCH_READINESS.md](LAUNCH_READINESS.md) for verification and remaining release checks.
+
 When `NODE_ENV=production`, both `SESSION_SECRET` and `DATABASE_URL` are required.
 Startup fails immediately if either is missing. Use a long random session secret
 and keep all real credentials in environment configuration, not in Git.
@@ -224,6 +230,52 @@ and keep all real credentials in environment configuration, not in Git.
 The app trusts one reverse-proxy hop in production so secure session cookies work
 when HTTPS terminates at a reverse proxy.
 
+Login, registration, and logout reject explicitly cross-origin browser requests,
+including opaque (`null`) origins and `Sec-Fetch-Site: cross-site`. The proxy must
+preserve the public `Host` header and supply the original HTTPS protocol correctly.
+Same-origin browser requests and clients without browser-origin headers continue
+to work. Do not expose the application behind an untrusted forwarding proxy.
+
+Malformed JSON returns a generic error without echoing or logging the request body.
+New passwords are limited to 72 UTF-8 bytes to avoid bcrypt truncation. Legacy
+accounts with longer passwords can still log in; bcrypt's historical 72-byte
+prefix behavior remains for those accounts.
+
+## Attendance limits and discovery
+
+Create and Edit offer **Attendance limit (optional)**. Leave it blank for unlimited
+attendance, or enter a whole number from 1 through 100,000. Hosting does not
+automatically reserve a spot. The activity page shows remaining spots, disables
+joining a full activity, and lets existing attendees withdraw. Withdrawals free a
+spot. The database serializes admission and limit changes so simultaneous requests
+cannot overbook; joining again as an existing attendee is safe.
+
+`POST /activities` and `PUT /activities/:id` accept `capacity` as an integer or
+`null` (blank form values also mean unlimited). Omitting it on creation means
+unlimited; omitting it on update preserves the saved limit for older clients.
+Invalid values return `400`; lowering a limit below current attendance returns
+`409`. Activity and My Activities responses include `capacity`. Attendance
+responses include `capacity`, `remainingSpots` (`null` for unlimited), and `isFull`.
+A new join at capacity returns `409` with `{ "error": "This activity is full" }`.
+
+The feed supports text/host search plus location and From/Through date filters.
+Text search matches title, description, location, host name, and username.
+Filters are combined, saved in the URL, restored by browser Back/Forward, and
+cleared together by Clear. The `GET /activities` query fields are `q`, `location`,
+`from`, and `to`; dates use `YYYY-MM-DD`, including the entire Through date in the
+database timezone. Feed and listing access require a signed-in session.
+
+Attendance and discussion load independently of activity details. A failed
+section offers a retry without hiding the activity. Failed writes preserve the
+draft, and a successful comment/reply followed by a failed refresh is identified
+as posted so it is not accidentally sent twice.
+
+The optional `CORE_TEST_DATABASE_URL` suite also exercises two real accounts
+through registration/login/logout, filtered discovery, activity ownership,
+capacity conflicts and concurrent admission, discussion ownership/replies,
+privacy, My Activities, and deletion cascades. It uses the same isolated schemas
+and dedicated `_test` database guard described above. Live avatar coverage remains
+in the separate `AVATAR_TEST_DATABASE_URL` suite.
 
 ### Private local database setup (macOS)
 

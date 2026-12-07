@@ -16,10 +16,18 @@
   const attendeeCount = document.querySelector('#attendee-count');
   const attendeeList = document.querySelector('#attendee-list');
   const attendToggle = document.querySelector('#attend-toggle');
+  const attendanceError = document.querySelector('#attendance-error');
+  const attendanceStatus = document.querySelector('#attendance-status');
+  const capacityMessage = document.querySelector('#attendance-capacity');
+  const attendanceRetry = document.querySelector('#attendance-retry');
 
   const commentList = document.querySelector('#comment-list');
   const commentForm = document.querySelector('#comment-form');
   const commentError = document.querySelector('#comment-error');
+  const commentStatus = document.querySelector('#comment-status');
+  const commentsRetry = document.querySelector('#comments-retry');
+  const commentSubmit = commentForm.querySelector('button[type="submit"]');
+  const loginHint = document.querySelector('#activity-login-hint');
 
   const map = document.querySelector('#activity-map');
   const mapStatus = document.querySelector('#activity-map-status');
@@ -27,8 +35,36 @@
 
   let currentUser = null;
   let currentUserGoing = false;
+  let activityReady = false;
+  let attendanceReady = false;
+  let attendanceBusy = false;
+  let activityFull = false;
+  let commentBusy = false;
+  let activityDeleting = false;
+  let latestCommentsRequest = 0;
 
   ownerActions.hidden = true;
+
+  function updateControls() {
+    attendToggle.disabled =
+      !activityReady ||
+      !attendanceReady ||
+      attendanceBusy ||
+      (!currentUserGoing && activityFull);
+    commentSubmit.disabled = !activityReady || commentBusy;
+    if (commentForm.elements?.message)
+      commentForm.elements.message.disabled = !activityReady || commentBusy;
+    deleteButton.disabled = !activityReady || activityDeleting;
+  }
+  updateControls();
+
+  function interactionError(error, fallback) {
+    if (error.status === 401) {
+      loginHint.hidden = false;
+      return 'Your session has expired. Sign in in a new tab, then try again.';
+    }
+    return error.message || fallback;
+  }
 
   function setError(element, message = '') {
     element.textContent = message;
@@ -119,7 +155,14 @@
 
   function renderAttendance(attendance) {
     currentUserGoing = Boolean(attendance.currentUserGoing);
-    attendeeCount.textContent = `${attendance.goingCount} going`;
+    const count = attendance.goingCount ?? attendance.attendees?.length ?? 0;
+    activityFull = Boolean(attendance.isFull);
+    attendeeCount.textContent = `${count} going`;
+    capacityMessage.textContent =
+      attendance.capacity == null
+        ? 'No attendance limit.'
+        : `${count} of ${attendance.capacity} spots filled. ${activityFull ? 'This activity is full.' : `${attendance.remainingSpots} ${attendance.remainingSpots === 1 ? 'spot' : 'spots'} left.`}`;
+    attendanceStatus.textContent = count === 0 ? 'No one has joined yet.' : '';
 
     attendeeList.replaceChildren(
       ...(attendance.attendees || []).map((attendee) => {
@@ -129,7 +172,12 @@
       }),
     );
 
-    attendToggle.textContent = currentUserGoing ? "Can't make it" : "I'm Going";
+    attendToggle.textContent = currentUserGoing
+      ? "Can't make it"
+      : activityFull
+        ? 'Activity full'
+        : "I'm Going";
+    updateControls();
   }
 
   function renderComments(comments) {
@@ -189,6 +237,7 @@
         status.setAttribute('role', 'status');
         const url = `/activities/${activityId}/comments/${encodeURIComponent(comment.id)}`;
         edit.addEventListener('click', () => {
+          if (edit.disabled || !activityReady) return;
           edit.disabled = true;
           const form = document.createElement('form');
           form.className = 'comment-edit-form';
@@ -227,6 +276,7 @@
           });
           form.addEventListener('submit', async (event) => {
             event.preventDefault();
+            if (save.disabled) return;
             if (!input.value.trim()) {
               status.textContent = 'Enter a comment before saving.';
               return;
@@ -243,7 +293,7 @@
               status.textContent = 'Comment updated.';
               edit.focus();
             } catch (error) {
-              status.textContent = error.message || 'Unable to save comment.';
+              status.textContent = interactionError(error, 'Unable to save comment.');
             } finally {
               save.disabled = false;
               cancel.disabled = false;
@@ -252,6 +302,7 @@
           });
         });
         remove.addEventListener('click', async () => {
+          if (remove.disabled || !activityReady) return;
           if (!globalThis.confirm('Delete this comment? This cannot be undone.')) return;
           edit.disabled = true;
           remove.disabled = true;
@@ -259,11 +310,10 @@
           try {
             await api.deleteRequest(url);
             li.remove();
-            await loadComments();
-            setError(commentError);
+            await loadComments('Comment deleted.');
             commentForm.elements.message.focus();
           } catch (error) {
-            status.textContent = error.message || 'Unable to delete comment.';
+            status.textContent = interactionError(error, 'Unable to delete comment.');
             edit.disabled = false;
             remove.disabled = false;
           }
@@ -277,6 +327,7 @@
       reply.textContent = 'Reply';
       reply.setAttribute('aria-label', `Reply to ${authorName || 'Unknown author'}`);
       reply.addEventListener('click', () => {
+        if (reply.disabled || !activityReady) return;
         if (!currentUser) {
           goToLogin();
           return;
@@ -316,6 +367,7 @@
         });
         form.addEventListener('submit', async (event) => {
           event.preventDefault();
+          if (send.disabled) return;
           if (!input.value.trim()) {
             status.textContent = 'Enter a reply before posting.';
             return;
@@ -332,10 +384,9 @@
             // Clear the composer immediately after success, even if refreshing fails.
             form.remove();
             reply.disabled = false;
-            await loadComments();
+            await loadComments('Reply posted.');
           } catch (error) {
-            status.textContent = error.message || 'Unable to post reply.';
-            setError(commentError, error.message || 'Unable to refresh comments.');
+            status.textContent = interactionError(error, 'Unable to post reply.');
           } finally {
             send.disabled = false;
             cancel.disabled = false;
@@ -372,23 +423,75 @@
   }
 
   async function loadAttendance() {
-    const data = await api.getJson(`/activities/${activityId}/attendance`);
-    renderAttendance(data.attendance);
+    if (!activityReady) return;
+    attendanceReady = false;
+    attendanceRetry.disabled = true;
+    attendanceStatus.textContent = 'Loading attendance…';
+    setError(attendanceError);
+    updateControls();
+    try {
+      const data = await api.getJson(`/activities/${activityId}/attendance`);
+      attendanceReady = true;
+      attendanceRetry.hidden = true;
+      renderAttendance(data.attendance);
+    } catch (error) {
+      attendanceStatus.textContent = '';
+      setError(attendanceError, interactionError(error, 'Unable to load attendance.'));
+      attendanceRetry.hidden = false;
+    } finally {
+      attendanceRetry.disabled = false;
+      updateControls();
+    }
   }
 
-  async function loadComments() {
-    const data = await api.getJson(`/activities/${activityId}/comments`);
-    renderComments(Array.isArray(data.comments) ? data.comments : []);
+  async function loadComments(successMessage = '') {
+    if (!activityReady) return;
+    const request = ++latestCommentsRequest;
+    commentsRetry.disabled = true;
+    commentStatus.textContent = 'Loading discussion…';
+    setError(commentError);
+    try {
+      const data = await api.getJson(`/activities/${activityId}/comments`);
+      if (request !== latestCommentsRequest) return;
+      const comments = Array.isArray(data.comments) ? data.comments : [];
+      renderComments(comments);
+      commentStatus.textContent =
+        successMessage ||
+        (comments.length ? '' : 'No comments yet. Start the discussion.');
+      commentsRetry.hidden = true;
+    } catch (error) {
+      if (request !== latestCommentsRequest) return;
+      commentStatus.textContent = successMessage;
+      setError(
+        commentError,
+        successMessage
+          ? `${successMessage} Unable to refresh discussion. Retry loading to see the latest comments.`
+          : interactionError(error, 'Unable to load discussion.'),
+      );
+      commentsRetry.hidden = false;
+    } finally {
+      if (request === latestCommentsRequest) commentsRetry.disabled = false;
+    }
   }
+
+  attendanceRetry.addEventListener('click', () => {
+    if (!attendanceRetry.disabled) loadAttendance();
+  });
+  commentsRetry.addEventListener('click', () => {
+    if (!commentsRetry.disabled) loadComments();
+  });
 
   attendToggle.addEventListener('click', async () => {
+    if (attendToggle.disabled || !activityReady || !attendanceReady || attendanceBusy)
+      return;
     if (!currentUser) {
       goToLogin();
       return;
     }
 
-    attendToggle.disabled = true;
-    setError(activityError);
+    attendanceBusy = true;
+    updateControls();
+    setError(attendanceError);
 
     try {
       const data = currentUserGoing
@@ -397,14 +500,17 @@
 
       renderAttendance(data.attendance);
     } catch (error) {
-      setError(activityError, error.message || 'Unable to update attendance.');
+      if (error.status === 409) await loadAttendance();
+      setError(attendanceError, interactionError(error, 'Unable to update attendance.'));
     } finally {
-      attendToggle.disabled = false;
+      attendanceBusy = false;
+      updateControls();
     }
   });
 
   commentForm.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (!activityReady || commentBusy) return;
     setError(commentError);
 
     if (!currentUser) {
@@ -416,32 +522,36 @@
     const message = textarea.value.trim();
     if (!message) return;
 
-    const submit = commentForm.querySelector('button[type="submit"]');
-    submit.disabled = true;
+    commentBusy = true;
+    updateControls();
 
     try {
       await api.postJson(`/activities/${activityId}/comments`, { message });
       textarea.value = '';
-      await loadComments();
+      await loadComments('Comment posted.');
     } catch (error) {
-      setError(commentError, error.message || 'Unable to post comment.');
+      setError(commentError, interactionError(error, 'Unable to post comment.'));
     } finally {
-      submit.disabled = false;
+      commentBusy = false;
+      updateControls();
     }
   });
 
   deleteButton.addEventListener('click', async () => {
+    if (!activityReady || activityDeleting) return;
     if (!globalThis.confirm('Delete this activity? This cannot be undone.')) return;
 
-    deleteButton.disabled = true;
+    activityDeleting = true;
+    updateControls();
     setError(activityError);
 
     try {
       await api.deleteRequest(`/activities/${activityId}`);
       globalThis.location.assign('index.html');
     } catch (error) {
-      setError(activityError, error.message || 'Unable to delete activity.');
-      deleteButton.disabled = false;
+      setError(activityError, interactionError(error, 'Unable to delete activity.'));
+      activityDeleting = false;
+      updateControls();
     }
   });
 
@@ -449,16 +559,25 @@
     if (!activityId) {
       setError(activityError, 'Invalid activity ID.');
       title.textContent = 'Activity not found';
+      attendanceStatus.textContent = '';
+      commentStatus.textContent = '';
       return;
     }
 
     try {
       await loadCurrentUser();
-      await Promise.all([loadActivity(), loadAttendance(), loadComments()]);
+      await loadActivity();
+      activityReady = true;
+      updateControls();
     } catch (error) {
       setError(activityError, error.message || 'Unable to load this activity.');
       title.textContent = 'Unable to load activity';
+      ownerActions.hidden = true;
+      attendanceStatus.textContent = '';
+      commentStatus.textContent = '';
+      return;
     }
+    await Promise.all([loadAttendance(), loadComments()]);
   }
 
   init();

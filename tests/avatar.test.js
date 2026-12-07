@@ -203,7 +203,10 @@ describe('profile avatar endpoints', () => {
       const res = await (method === 'put' ? req.attach('avatar', png, 'a.png') : req);
       expect(res.status).toBe(500);
       expect(res.body).toEqual({ error: 'Database unavailable' });
-      expect(errorLog).toHaveBeenCalledWith(error);
+      expect(errorLog).toHaveBeenCalledWith('Unexpected request failure', {
+        status: 500,
+      });
+      expect(errorLog).not.toHaveBeenCalledWith(error);
     },
   );
 });

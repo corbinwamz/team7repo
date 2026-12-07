@@ -16,18 +16,21 @@ function validationFailure(req, res) {
   return true;
 }
 
-function attendanceResponse(attendees, userId) {
+function attendanceResponse(attendees, userId, activity) {
   const currentUserGoing = Boolean(
-    userId &&
-      attendees.some(
-        (attendee) => Number(attendee.userId) === Number(userId),
-      ),
+    userId && attendees.some((attendee) => Number(attendee.userId) === Number(userId)),
   );
+  const capacity = activity.capacity ?? null;
+  const remainingSpots =
+    capacity === null ? null : Math.max(0, capacity - attendees.length);
 
   return {
     goingCount: attendees.length,
     currentUserGoing,
     attendees,
+    capacity,
+    remainingSpots,
+    isFull: remainingSpots === 0,
   };
 }
 
@@ -46,7 +49,7 @@ async function getAttendance(req, res, next) {
 
     const attendees = await Attendance.listByActivity(req.params.id);
     return res.json({
-      attendance: attendanceResponse(attendees, req.session?.userId),
+      attendance: attendanceResponse(attendees, req.session?.userId, activity),
     });
   } catch (err) {
     return next(err);
@@ -63,13 +66,14 @@ async function joinActivity(req, res, next) {
     }
 
     await Attendance.setGoing(req.params.id, req.session.userId);
-    const attendees = await Attendance.listByActivity(req.params.id);
-
-    return res.json({
-      attendance: attendanceResponse(attendees, req.session.userId),
-    });
+    // Read fresh capacity after the transactional mutation; it may have changed
+    // while this request waited for the activity lock.
+    return getAttendance(req, res, next);
   } catch (err) {
-    if (err.code === '23503') {
+    if (err.code === 'ACTIVITY_FULL') {
+      return res.status(409).json({ error: 'This activity is full' });
+    }
+    if (err.code === '23503' || err.code === 'ACTIVITY_NOT_FOUND') {
       return res.status(404).json({ error: 'Activity not found' });
     }
     return next(err);
@@ -86,11 +90,7 @@ async function withdrawFromActivity(req, res, next) {
     }
 
     await Attendance.setWithdrawn(req.params.id, req.session.userId);
-    const attendees = await Attendance.listByActivity(req.params.id);
-
-    return res.json({
-      attendance: attendanceResponse(attendees, req.session.userId),
-    });
+    return getAttendance(req, res, next);
   } catch (err) {
     return next(err);
   }

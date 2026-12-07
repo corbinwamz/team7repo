@@ -37,6 +37,7 @@
               <input
                 type="search"
                 name="q"
+                maxlength="100"
                 placeholder="Find your next plan"
                 aria-label="Search activities"
               />
@@ -100,7 +101,33 @@
             <h2 id="feed-title">Campus feed</h2>
             <span class="feed-label">Made for getting together</span>
           </div>
+          <fieldset class="feed-filters">
+            <legend>Filter activities</legend>
+            <div>
+              <label for="filter-location">Location</label>
+              <input
+                id="filter-location"
+                name="location"
+                form="search-form"
+                type="text"
+                maxlength="200"
+                placeholder="e.g. Library"
+              />
+            </div>
+            <div>
+              <label for="filter-from">From date</label>
+              <input id="filter-from" name="from" form="search-form" type="date" />
+            </div>
+            <div>
+              <label for="filter-to">Through date</label>
+              <input id="filter-to" name="to" form="search-form" type="date" />
+            </div>
+            <button class="btn btn-secondary" type="submit" form="search-form">
+              Apply filters
+            </button>
+          </fieldset>
           <div class="alert" id="feed-error" role="alert"></div>
+          <p id="feed-login-hint" hidden><a href="login.html">Sign in to continue</a></p>
           <p class="feed-status" id="feed-status" role="status">Loading activities…</p>
           <div class="feed" id="activity-feed" aria-busy="true"></div>
           <div class="card empty-state" id="feed-empty" hidden>

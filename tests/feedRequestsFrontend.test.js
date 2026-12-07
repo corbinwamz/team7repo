@@ -40,6 +40,7 @@ function activityTitle(feed) {
 async function setup() {
   const elements = {};
   const requests = [];
+  const handlers = {};
   const location = new URL('http://localhost/');
   vm.runInNewContext(source, {
     document: {
@@ -55,7 +56,9 @@ async function setup() {
     history: { pushState: (_state, _title, url) => (location.href = String(url)) },
     URL,
     URLSearchParams,
-    addEventListener() {},
+    addEventListener(name, handler) {
+      handlers[name] = handler;
+    },
   });
   requests[0].resolve({ activities: [] });
   await tick();
@@ -66,7 +69,7 @@ async function setup() {
     form.handlers.submit({ preventDefault() {} });
     return requests.at(-1);
   }
-  return { elements, requests, input, search, location };
+  return { elements, requests, input, search, location, handlers };
 }
 
 test.each(['success', 'failure'])(
@@ -130,4 +133,17 @@ test('empty-state wording describes the submitted search, not an unsubmitted dra
     'No activities match your search. Try another search or clear it to see everything.',
   );
   expect(elements['#feed-status'].textContent).toBe('0 activities found for “library”');
+});
+
+test('history navigation to invalid dates cancels stale rendering and settles busy state', async () => {
+  const { elements, search, location, handlers } = await setup();
+  const pending = search('games');
+  location.search = '?from=2030-02-01&to=2030-01-01';
+  handlers.popstate();
+  expect(elements['#activity-feed'].attributes['aria-busy']).toBe('false');
+  expect(elements['#feed-status'].textContent).toBe('');
+  pending.resolve({ activities: [{ id: 2, title: 'Stale games' }] });
+  await tick();
+  expect(elements['#activity-feed'].children).toEqual([]);
+  expect(elements['#feed-error'].textContent).toContain('on or after');
 });

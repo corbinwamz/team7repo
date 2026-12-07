@@ -5,17 +5,21 @@ const fs = require('fs');
 const path = require('path');
 const { promisify } = require('util');
 const bcrypt = require('bcryptjs');
-const { Client } = require('pg');
+const { Client, Pool } = require('pg');
+const request = require('supertest');
 
 let mockClient;
+let mockPool;
 jest.mock('../models/db', () => ({
   query: (sql, params) => mockClient.query(sql, params),
+  pool: { connect: () => mockPool.connect() },
 }));
 
 const User = require('../models/user');
 const Activity = require('../models/activity');
 const Attendance = require('../models/attendance');
 const Comment = require('../models/comment');
+const createApp = require('../app');
 const execFileAsync = promisify(execFile);
 const projectRoot = path.join(__dirname, '..');
 const schemaSql = fs.readFileSync(path.join(projectRoot, 'db/schema.sql'), 'utf8');
@@ -93,11 +97,18 @@ describeDatabase('core PostgreSQL integration', () => {
     await mockClient.connect();
     await mockClient.query(`CREATE SCHEMA ${schemaName}`);
     schemaCreated = true;
+    mockPool = new Pool({
+      connectionString: url.toString(),
+      connectionTimeoutMillis: 5000,
+      max: 5,
+    });
   });
 
   afterEach(async () => {
     if (!mockClient) return;
     try {
+      if (mockPool) await mockPool.end();
+      mockPool = undefined;
       if (schemaCreated) await mockClient.query(`DROP SCHEMA ${schemaName} CASCADE`);
     } finally {
       await mockClient.end();
@@ -191,6 +202,329 @@ describeDatabase('core PostgreSQL integration', () => {
 
   describe('core relationships and model persistence', () => {
     beforeEach(initialize);
+
+    test('two users complete the authenticated launch journey with ownership, capacity, privacy and cascades', async () => {
+      const app = createApp();
+      const owner = request.agent(app);
+      const guest = request.agent(app);
+      const password = 'launch-test-password';
+      const ownerAccount = {
+        name: 'Launch Host',
+        username: 'launch_owner',
+        contactInfo: 'private-owner@example.test',
+        password,
+      };
+      const guestAccount = {
+        name: 'Launch Guest',
+        username: 'launch_guest',
+        contactInfo: 'private-guest@example.test',
+        password,
+      };
+      const ownerRegistration = await owner
+        .post('/register')
+        .send(ownerAccount)
+        .expect(201);
+      const guestRegistration = await guest
+        .post('/register')
+        .send(guestAccount)
+        .expect(201);
+      const ownerId = ownerRegistration.body.user.id;
+      const guestId = guestRegistration.body.user.id;
+      expect(ownerId).not.toBe(guestId);
+      expect(ownerRegistration.body.user).not.toHaveProperty('password_hash');
+      await owner.post('/logout').expect(204);
+      await owner.get('/users/me').expect(401);
+      await owner
+        .post('/login')
+        .send({ username: ownerAccount.username, password })
+        .expect(200);
+      await owner
+        .get('/index.html')
+        .expect(200)
+        .expect('Cache-Control', 'private, no-store');
+      await request(app).get('/activities').expect(401);
+
+      const fields = {
+        title: 'Launch board games',
+        startsAt: '2030-01-15T18:00:00.000Z',
+        location: 'Launch Library',
+        description: 'A real-database launch rehearsal.',
+        capacity: 1,
+      };
+      const created = await owner.post('/activities').send(fields).expect(201);
+      const activityId = created.body.activity.id;
+      expect(created.body.activity).toMatchObject({
+        creatorId: ownerId,
+        capacity: 1,
+        goingCount: 0,
+      });
+      const unrelated = await owner
+        .post('/activities')
+        .send({ ...fields, title: 'Unrelated event', location: 'Elsewhere' })
+        .expect(201);
+      const unrelatedId = unrelated.body.activity.id;
+
+      for (const q of ['launch_owner', 'Launch Host']) {
+        const feed = await owner
+          .get('/activities')
+          .query({ q, location: 'Launch Library', from: '2030-01-15', to: '2030-01-15' })
+          .expect(200);
+        expect(feed.body.activities).toHaveLength(1);
+        expect(feed.body.activities[0].id).toBe(activityId);
+      }
+      expect(
+        (await owner.get('/activities?location=nowhere').expect(200)).body.activities,
+      ).toEqual([]);
+      await guest
+        .put(`/activities/${activityId}`)
+        .send({ ...fields, capacity: 5 })
+        .expect(403);
+      await guest.delete(`/activities/${activityId}`).expect(403);
+      await request(app).post(`/activities/${activityId}/attendance`).expect(401);
+
+      const joined = await guest.post(`/activities/${activityId}/attendance`).expect(200);
+      expect(joined.body.attendance).toMatchObject({
+        capacity: 1,
+        goingCount: 1,
+        remainingSpots: 0,
+        isFull: true,
+        currentUserGoing: true,
+      });
+      expect(
+        (await guest.post(`/activities/${activityId}/attendance`).expect(200)).body
+          .attendance.goingCount,
+      ).toBe(1);
+      expect(
+        (await owner.post(`/activities/${activityId}/attendance`).expect(409)).body,
+      ).toEqual({ error: 'This activity is full' });
+      expect(
+        (await guest.delete(`/activities/${activityId}/attendance`).expect(200)).body
+          .attendance,
+      ).toMatchObject({ remainingSpots: 1, isFull: false, currentUserGoing: false });
+      await guest.post(`/activities/${activityId}/attendance`).expect(200);
+
+      await owner
+        .put(`/activities/${activityId}`)
+        .send({ ...fields, capacity: 2 })
+        .expect(200);
+      await owner.post(`/activities/${activityId}/attendance`).expect(200);
+      expect(
+        (await owner.put(`/activities/${activityId}`).send(fields).expect(409)).body
+          .error,
+      ).toContain('below the number going');
+      await owner.delete(`/activities/${activityId}/attendance`).expect(200);
+      const unlimited = await owner
+        .put(`/activities/${activityId}`)
+        .send({ ...fields, capacity: null })
+        .expect(200);
+      expect(unlimited.body.activity).toMatchObject({ capacity: null, goingCount: 1 });
+      const withoutLimit = { ...fields, title: 'Updated launch games' };
+      delete withoutLimit.capacity;
+      expect(
+        (await owner.put(`/activities/${activityId}`).send(withoutLimit).expect(200)).body
+          .activity.capacity,
+      ).toBeNull();
+
+      const comment = (
+        await owner
+          .post(`/activities/${activityId}/comments`)
+          .send({ message: 'Welcome to game night' })
+          .expect(201)
+      ).body.comment;
+      const reply = (
+        await guest
+          .post(`/activities/${activityId}/comments/${comment.id}/replies`)
+          .send({ message: 'I will bring cards' })
+          .expect(201)
+      ).body.comment;
+      await guest
+        .put(`/activities/${activityId}/comments/${comment.id}`)
+        .send({ message: 'Not mine' })
+        .expect(404);
+      await guest.delete(`/activities/${activityId}/comments/${comment.id}`).expect(404);
+      await owner
+        .put(`/activities/${unrelatedId}/comments/${comment.id}`)
+        .send({ message: 'Wrong activity' })
+        .expect(404);
+      await owner
+        .post(`/activities/${unrelatedId}/comments/${comment.id}/replies`)
+        .send({ message: 'Wrong activity reply' })
+        .expect(404);
+      await owner
+        .put(`/activities/${activityId}/comments/${comment.id}`)
+        .send({ message: 'Bring your favorite game' })
+        .expect(200);
+      await guest
+        .put(`/activities/${activityId}/comments/${reply.id}`)
+        .send({ message: 'I will bring two games' })
+        .expect(200);
+
+      const discussion = await request(app)
+        .get(`/activities/${activityId}/comments`)
+        .expect(200);
+      expect(discussion.body.comments).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: comment.id,
+            authorId: ownerId,
+            message: 'Bring your favorite game',
+          }),
+          expect.objectContaining({
+            id: reply.id,
+            authorId: guestId,
+            parentId: comment.id,
+          }),
+        ]),
+      );
+      const publicActivity = await request(app)
+        .get(`/activities/${activityId}`)
+        .expect(200);
+      const publicAttendance = await request(app)
+        .get(`/activities/${activityId}/attendance`)
+        .expect(200);
+      for (const response of [discussion, publicActivity, publicAttendance]) {
+        expect(response.text).not.toContain('private-owner@example.test');
+        expect(response.text).not.toContain('private-guest@example.test');
+        expect(response.text).not.toContain('password_hash');
+      }
+      expect(
+        (await owner.get('/users/me/activities').expect(200)).body.hosting,
+      ).toHaveLength(2);
+      expect((await guest.get('/users/me/activities').expect(200)).body.going).toEqual([
+        expect.objectContaining({ id: activityId, capacity: null }),
+      ]);
+
+      await owner.delete(`/activities/${activityId}/comments/${comment.id}`).expect(204);
+      expect(
+        (await guest.get(`/activities/${activityId}/comments`).expect(200)).body.comments,
+      ).toEqual([expect.objectContaining({ id: reply.id, parentId: null })]);
+      await guest.delete(`/activities/${activityId}/comments/${reply.id}`).expect(204);
+      await guest
+        .post(`/activities/${activityId}/comments`)
+        .send({ message: 'Deleted with activity' })
+        .expect(201);
+      await owner.delete(`/activities/${activityId}`).expect(204);
+      await request(app).get(`/activities/${activityId}`).expect(404);
+      await request(app).get(`/activities/${unrelatedId}`).expect(200);
+      expect(
+        (
+          await mockClient.query('SELECT id FROM comments WHERE activity_id = $1', [
+            activityId,
+          ])
+        ).rows,
+      ).toEqual([]);
+      expect(
+        (
+          await mockClient.query(
+            'SELECT user_id FROM attendance WHERE activity_id = $1',
+            [activityId],
+          )
+        ).rows,
+      ).toEqual([]);
+      await owner.post('/logout').expect(204);
+      await guest.post('/logout').expect(204);
+      await owner.get('/users/me').expect(401);
+      await guest.post('/activities').send(fields).expect(401);
+    }, 15000);
+
+    test('search finds host names and usernames without exposing private account data', async () => {
+      const user = await createUser('distincthost');
+      const activity = await createActivity(user.id);
+      for (const q of ['distincthost', 'Test Student']) {
+        const results = await Activity.list({ q });
+        expect(results).toHaveLength(1);
+        expect(results[0]).toMatchObject({ id: activity.id });
+        expect(results[0]).not.toHaveProperty('contact');
+        expect(results[0]).not.toHaveProperty('contact_info');
+        expect(results[0]).not.toHaveProperty('password_hash');
+      }
+    });
+
+    test('upgrades existing unlimited activities and preserves limits on repeat initialization', async () => {
+      const user = await createUser();
+      const activity = await createActivity(user.id);
+      await mockClient.query('ALTER TABLE activities DROP COLUMN capacity');
+      await initialize();
+      expect(await Activity.findById(activity.id)).toMatchObject({ capacity: null });
+      await Activity.update(activity.id, { ...activity, capacity: 3 });
+      await initialize();
+      expect(await Activity.findById(activity.id)).toMatchObject({ capacity: 3 });
+    });
+
+    test.each([0, -1, 100001])(
+      'rejects invalid capacity %i in the database',
+      async (capacity) => {
+        const user = await createUser();
+        await expect(createActivity(user.id, { capacity })).rejects.toMatchObject({
+          code: '23514',
+        });
+      },
+    );
+
+    test('serializes two last-slot joins, duplicate joins, and withdrawal/rejoin', async () => {
+      const owner = await createUser('owner');
+      const other = await createUser('other');
+      const activity = await createActivity(owner.id, { capacity: 1 });
+      const results = await Promise.allSettled([
+        Attendance.setGoing(activity.id, owner.id),
+        Attendance.setGoing(activity.id, other.id),
+      ]);
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+      expect(results.find((result) => result.status === 'rejected').reason).toMatchObject(
+        { code: 'ACTIVITY_FULL' },
+      );
+      const winner = results.find((result) => result.status === 'fulfilled').value.userId;
+      const loser = winner === owner.id ? other.id : owner.id;
+      await Attendance.setGoing(activity.id, winner);
+      expect(await Attendance.listByActivity(activity.id)).toHaveLength(1);
+      await Attendance.setWithdrawn(activity.id, winner);
+      await Attendance.setGoing(activity.id, loser);
+      await expect(Attendance.setGoing(activity.id, winner)).rejects.toMatchObject({
+        code: 'ACTIVITY_FULL',
+      });
+      expect(await Activity.findById(activity.id)).toMatchObject({
+        capacity: 1,
+        goingCount: 1,
+      });
+    });
+
+    test('rejects capacity below attendance and preserves omitted limits', async () => {
+      const owner = await createUser('owner');
+      const other = await createUser('other');
+      const activity = await createActivity(owner.id, { capacity: 2 });
+      await Attendance.setGoing(activity.id, owner.id);
+      await Attendance.setGoing(activity.id, other.id);
+      await expect(
+        Activity.update(activity.id, { ...activity, capacity: 1 }),
+      ).rejects.toMatchObject({ code: 'CAPACITY_BELOW_ATTENDANCE' });
+      expect(await Activity.findById(activity.id)).toMatchObject({
+        capacity: 2,
+        goingCount: 2,
+      });
+      const fields = { ...activity };
+      delete fields.capacity;
+      expect(await Activity.update(activity.id, fields)).toMatchObject({ capacity: 2 });
+      expect(
+        await Activity.update(activity.id, { ...fields, capacity: null }),
+      ).toMatchObject({ capacity: null });
+    });
+
+    test('concurrent capacity reduction and join cannot overbook', async () => {
+      const owner = await createUser('owner');
+      const other = await createUser('other');
+      const activity = await createActivity(owner.id, { capacity: 2 });
+      await Attendance.setGoing(activity.id, owner.id);
+      const results = await Promise.allSettled([
+        Activity.update(activity.id, { ...activity, capacity: 1 }),
+        Attendance.setGoing(activity.id, other.id),
+      ]);
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+      expect(['ACTIVITY_FULL', 'CAPACITY_BELOW_ATTENDANCE']).toContain(
+        results.find((result) => result.status === 'rejected').reason.code,
+      );
+      const saved = await Activity.findById(activity.id);
+      expect(saved.goingCount).toBeLessThanOrEqual(saved.capacity);
+    });
 
     test('usernames are unique regardless of case', async () => {
       const user = await createUser('Corbin');
