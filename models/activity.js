@@ -1,4 +1,5 @@
 const db = require('./db');
+const withActivityLock = require('./withActivityLock');
 
 async function list({ q, location, from, to } = {}) {
   const conditions = [];
@@ -7,7 +8,7 @@ async function list({ q, location, from, to } = {}) {
   if (q) {
     params.push(`%${q}%`);
     conditions.push(
-      `(a.title ILIKE $${params.length} OR a.description ILIKE $${params.length} OR a.location ILIKE $${params.length})`,
+      `(a.title ILIKE $${params.length} OR a.description ILIKE $${params.length} OR a.location ILIKE $${params.length} OR u.username ILIKE $${params.length} OR u.name ILIKE $${params.length})`,
     );
   }
 
@@ -38,6 +39,7 @@ async function list({ q, location, from, to } = {}) {
        a.starts_at AS "startsAt",
        a.location,
        a.description,
+       a.capacity,
        a.latitude,
        a.longitude,
        a.created_at AS "createdAt",
@@ -66,6 +68,7 @@ async function findById(id) {
        a.starts_at AS "startsAt",
        a.location,
        a.description,
+       a.capacity,
        a.latitude,
        a.longitude,
        a.created_at AS "createdAt",
@@ -91,6 +94,7 @@ async function create({
   description,
   latitude,
   longitude,
+  capacity = null,
 }) {
   const result = await db.query(
     `INSERT INTO activities (
@@ -100,9 +104,10 @@ async function create({
        location,
        description,
        latitude,
-       longitude
+       longitude,
+       capacity
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING
        id,
        creator_id AS "creatorId",
@@ -112,9 +117,10 @@ async function create({
        description,
        latitude,
        longitude,
+       capacity,
        created_at AS "createdAt",
        updated_at AS "updatedAt"`,
-    [creatorId, title, startsAt, location, description, latitude, longitude],
+    [creatorId, title, startsAt, location, description, latitude, longitude, capacity],
   );
 
   return result.rows[0];
@@ -122,10 +128,24 @@ async function create({
 
 async function update(
   id,
-  { title, startsAt, location, description, latitude, longitude },
+  { title, startsAt, location, description, latitude, longitude, capacity },
 ) {
-  const result = await db.query(
-    `UPDATE activities
+  return withActivityLock(id, async (client, existing) => {
+    const nextCapacity = capacity === undefined ? existing.capacity : capacity;
+    if (nextCapacity !== null) {
+      const count = await client.query(
+        `SELECT COUNT(*)::INTEGER AS count FROM attendance
+         WHERE activity_id = $1 AND status = 'going'`,
+        [id],
+      );
+      if (count.rows[0].count > nextCapacity) {
+        const error = new Error('Attendance limit cannot be below the number going');
+        error.code = 'CAPACITY_BELOW_ATTENDANCE';
+        throw error;
+      }
+    }
+    const result = await client.query(
+      `UPDATE activities
      SET
        title = $2,
        starts_at = $3,
@@ -133,6 +153,7 @@ async function update(
        description = $5,
        latitude = $6,
        longitude = $7,
+       capacity = $8,
        updated_at = now()
      WHERE id = $1
      RETURNING
@@ -144,12 +165,14 @@ async function update(
        description,
        latitude,
        longitude,
+       capacity,
        created_at AS "createdAt",
        updated_at AS "updatedAt"`,
-    [id, title, startsAt, location, description, latitude, longitude],
-  );
+      [id, title, startsAt, location, description, latitude, longitude, nextCapacity],
+    );
 
-  return result.rows[0] || null;
+    return result.rows[0] || null;
+  });
 }
 
 async function deleteById(id) {

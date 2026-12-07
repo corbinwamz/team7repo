@@ -7,16 +7,20 @@
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/activity-pages.css" />
     <script src="js/nav.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/logout.js" defer></script>
     <script src="js/location-picker.js" defer></script>
     <script src="js/activity-edit.js" defer></script>
   </head>
-  <body>
+  <body class="activity-page edit-page">
+    <a class="skip-link" href="#main-content">Skip to activity form</a>
     <header class="site-header">
       <div class="inner">
-        <a class="brand" href="index.html">Campus Activities</a>
+        <a class="brand" href="index.html"
+          ><span class="brand-mark" aria-hidden="true">c.</span> Campus Activities</a
+        >
         <nav class="nav" aria-label="Main">
           <a href="index.html">Feed</a>
           <a href="activity-new.html">Create</a>
@@ -31,13 +35,17 @@
     <!-- URL: /activity-edit.html?id=123
          Load: GET /activities/123 → prefill fields.
          Save: PUT /activities/123 (owner only) via fetch. Plain HTML forms can't send PUT. -->
-    <main class="medium">
+    <main class="medium" id="main-content" tabindex="-1">
       <p class="small"><a href="activity.html?id=1">← Back to activity</a></p>
 
       <div class="card">
         <h1>Edit activity</h1>
 
         <div class="alert" id="activity-error" role="alert"></div>
+        <p id="activity-login-hint" hidden>
+          <a href="login.html" target="_blank" rel="noopener">Sign in in a new tab</a>,
+          then return here to save your changes.
+        </p>
 
         <form id="activity-edit-form" data-method="PUT">
           <div class="form-field">
@@ -84,6 +92,23 @@
             <textarea id="description" name="description" required></textarea>
           </div>
 
+          <div class="form-field">
+            <label for="capacity">Attendance limit (optional)</label>
+            <input
+              id="capacity"
+              name="capacity"
+              type="number"
+              min="1"
+              max="100000"
+              step="1"
+              aria-describedby="capacity-hint"
+            />
+            <p class="hint" id="capacity-hint">
+              Leave blank for unlimited attendance. The limit cannot be below the number
+              already going.
+            </p>
+          </div>
+
           <fieldset>
             <legend>Map coordinates (optional)</legend>
             <div class="form-row">
@@ -114,7 +139,7 @@
           </fieldset>
 
           <div class="form-actions">
-            <button class="btn" type="submit">Save changes</button>
+            <button class="btn" type="submit" disabled>Save changes</button>
             <a class="btn btn-secondary" href="activity.html?id=1">Cancel</a>
           </div>
         </form>

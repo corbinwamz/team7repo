@@ -5,11 +5,19 @@ const { execFileSync } = require('node:child_process');
 async function editInTimezone() {
   const fs = require('node:fs');
   const vm = require('node:vm');
-  const { sourcePath, startsAt, editedTime } = JSON.parse(process.argv[1]);
+  const { sourcePath, startsAt, editedTime, capacity, editedCapacity } = JSON.parse(
+    process.argv[1],
+  );
   const fields = Object.fromEntries(
-    ['title', 'startsAt', 'location', 'description', 'latitude', 'longitude'].map(
-      (name) => [name, { value: '' }],
-    ),
+    [
+      'title',
+      'startsAt',
+      'location',
+      'description',
+      'latitude',
+      'longitude',
+      'capacity',
+    ].map((name) => [name, { value: '' }]),
   );
   const button = {};
   const errorBox = {};
@@ -43,6 +51,7 @@ async function editInTimezone() {
                 startsAt,
                 location: 'Library',
                 description: 'Study together',
+                capacity,
               },
             },
       putJson: async (url, body) => {
@@ -52,12 +61,15 @@ async function editInTimezone() {
   });
   await new Promise((resolve) => setImmediate(resolve));
   const displayedTime = fields.startsAt.value;
+  const displayedCapacity = fields.capacity.value;
   fields.title.value = 'Edited title';
   if (editedTime !== undefined) fields.startsAt.value = editedTime;
+  if (editedCapacity !== undefined) fields.capacity.value = editedCapacity;
   await form.submit({ preventDefault() {} });
   process.stdout.write(
     JSON.stringify({
       displayedTime,
+      displayedCapacity,
       submitted,
       button,
       error: errorBox.textContent,
@@ -66,7 +78,7 @@ async function editInTimezone() {
   );
 }
 
-function edit(startsAt, editedTime) {
+function edit(startsAt, editedTime, options = {}) {
   const result = execFileSync(
     process.execPath,
     [
@@ -76,6 +88,7 @@ function edit(startsAt, editedTime) {
         sourcePath: path.join(__dirname, '../public/js/activity-edit.js'),
         startsAt,
         editedTime,
+        ...options,
       }),
     ],
     { encoding: 'utf8', env: { ...process.env, TZ: 'America/Denver' } },
@@ -108,6 +121,22 @@ test.each([
 ])('saves a changed local time with its UTC offset: %s', (original, local, expected) => {
   expect(edit(original, local).submitted.body.startsAt).toBe(expected);
 });
+
+test.each([
+  [4, '4', 4],
+  [4, '', null],
+  [null, '6', 6],
+])(
+  'loads and saves attendance limit %p changed to %p',
+  (capacity, editedCapacity, expected) => {
+    const result = edit('2030-01-15T19:00:00.000Z', undefined, {
+      capacity,
+      editedCapacity,
+    });
+    expect(result.displayedCapacity).toBe(String(capacity ?? ''));
+    expect(result.submitted.body.capacity).toBe(expected);
+  },
+);
 
 test('an invalid date leaves the form usable without submitting or redirecting', () => {
   const result = edit('2030-01-15T19:00:00.000Z', '');

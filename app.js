@@ -53,7 +53,7 @@ function createApp() {
   app.get(/^\/(?:index\.html)?$/i, (req, res, next) => {
     res.set('Cache-Control', 'private, no-store');
     if (!req.session?.userId) return res.redirect('/login.html');
-    return res.sendFile(path.join(__dirname, 'views', 'feed.html'), (err) => {
+    return res.sendFile('feed.html', { root: path.join(__dirname, 'views') }, (err) => {
       if (err) next(err);
     });
   });
@@ -65,13 +65,19 @@ function createApp() {
   app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 
   app.use((err, req, res, _next) => {
-    console.error(err);
-
-    const status = err.status || 500;
+    const status =
+      Number.isInteger(err.status) && err.status >= 400 && err.status <= 599
+        ? err.status
+        : 500;
+    // Parser errors can contain the raw request body, including passwords.
+    // Log only stable metadata for unexpected errors; never serialize the error.
+    if (status >= 500) console.error('Unexpected request failure', { status });
     const error =
-      process.env.NODE_ENV === 'production' && status >= 500
-        ? 'Server error'
-        : err.message || 'Server error';
+      err.type === 'entity.parse.failed'
+        ? 'Invalid JSON body'
+        : process.env.NODE_ENV === 'production' && status >= 500
+          ? 'Server error'
+          : err.message || 'Server error';
 
     res.status(status).json({ error });
   });

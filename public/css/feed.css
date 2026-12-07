@@ -339,6 +339,45 @@
   font-size: 0.8rem;
   margin: 0.6rem 0 1rem;
 }
+
+.feed-page .feed-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.8rem;
+  padding: 1rem;
+  margin: 0 0 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.feed-page .feed-filters legend {
+  padding: 0 0.35rem;
+  font-weight: 700;
+}
+.feed-page .feed-filters label {
+  display: block;
+  font-size: 0.8rem;
+  margin-bottom: 0.35rem;
+}
+.feed-page .feed-filters input {
+  width: 100%;
+  min-width: 0;
+}
+.feed-page .feed-filters > button {
+  justify-self: start;
+}
+.feed-page .activity-capacity {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.feed-page .activity-footer {
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+@media (max-width: 600px) {
+  .feed-page .feed-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .feed-page .feed {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

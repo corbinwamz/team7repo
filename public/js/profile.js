@@ -58,6 +58,10 @@ function renderActivities(listElement, emptyElement, activities) {
     const details = document.createElement('span');
     details.className = 'profile-activity-details';
     details.textContent = `${api.formatDate(activity.startsAt)} · ${activity.goingCount ?? 0} going`;
+    if (activity.capacity != null) {
+      const remaining = Math.max(0, activity.capacity - (activity.goingCount ?? 0));
+      details.textContent += ` · Limit ${activity.capacity} (${remaining} ${remaining === 1 ? 'spot' : 'spots'} left)`;
+    }
     item.append(link, details);
     listElement.append(item);
   }

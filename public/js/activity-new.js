@@ -70,6 +70,7 @@
       startsAt: new Date(form.elements.startsAt.value).toISOString(),
       location: form.elements.location.value.trim(),
       description: form.elements.description.value.trim(),
+      capacity: optionalNumber(form.elements.capacity.value),
       latitude: optionalNumber(form.elements.latitude.value),
       longitude: optionalNumber(form.elements.longitude.value),
     };
