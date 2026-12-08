@@ -241,6 +241,75 @@ New passwords are limited to 72 UTF-8 bytes to avoid bcrypt truncation. Legacy
 accounts with longer passwords can still log in; bcrypt's historical 72-byte
 prefix behavior remains for those accounts.
 
+### Future self-hosting procedure
+
+The current milestone is local testing; follow [Setup](#setup) above. No external
+hosting is being provisioned now. The steps below are for a later transfer to your
+own servers and domains.
+
+Use a host with Node.js 20 or newer (CI uses Node.js 24), PostgreSQL, and HTTPS.
+Install the reviewed release with `npm ci --omit=dev`, then run it with `npm start`.
+Set `NODE_ENV=production`, the host's `PORT`, a stable random `SESSION_SECRET`, and
+the intended `DATABASE_URL` in the host's secret configuration. Follow the database
+provider's TLS and certificate requirements; do not disable certificate verification
+to work around connection errors. Keep development and test databases separate.
+
+Use exactly one trusted reverse proxy with the Host/protocol behavior described
+above. Keep the session secret and application database consistent across restarts
+and app instances. Production sessions and processed avatar images are stored in
+PostgreSQL, so they require database persistence rather than a writable upload
+directory. The database role must be able to create the session table on first use.
+The local setup helper is for development, not production provisioning.
+
+Before directing traffic to a release:
+
+1. Confirm CI passed for the exact release revision and record the previous revision.
+2. Back up the intended database using the provider's backup tools or `pg_dump`;
+   verify that the backup can be restored into a separate database.
+3. Run `npm run db:check`, then `npm run db:init` against the intended application
+   database. Initialization is repeatable and transactional; run it before starting
+   code that expects new columns. It does not replace a backup or provide a down migration.
+4. Start the application behind HTTPS. `GET /health` returning `{ "status": "ok" }`
+   proves only that the HTTP process responds; it does not check PostgreSQL, schema,
+   session writes, or Google Maps. Verify database connectivity separately and test
+   real login, an authenticated feed request, activity creation, and logout through
+   the public URL. Confirm secure session cookies survive an application restart.
+5. Configure the separate restricted Google keys and map ID described above, then
+   verify Places selection and interactive pins from the actual deployment origin.
+   Automated provider doubles and a working manual-location fallback do not prove
+   that live Google configuration works.
+
+For rollback, stop routing traffic to the failing release and redeploy the recorded
+working revision with the same database and session secret when its schema remains
+compatible. The current capacity change is additive; leave that column in place
+when rolling application code back. For an incompatible schema change, restore the
+verified backup into a separate database, validate it, and explicitly choose the
+cutover after accounting for writes since the backup. Do not drop production tables
+or run integration tests against production as a rollback step.
+
+### Required CI protection helper
+
+`bash scripts/configure-github.sh` is an administrator-only maintenance command for
+`davidav5000/team7repo` main. It requires Node.js, Bash (Git Bash on Windows), an
+authenticated GitHub CLI with repository administration permission, existing
+status-check protection, and a completed **Test and lint** run so GitHub can select
+its provider. It is not part of application startup or deployment.
+
+The helper reads the current required checks and adds **Test and lint** only when
+missing. It preserves strictness and existing check/app bindings, leaves unrelated
+branch protection and repository settings alone, and makes no update when the
+check already exists. An unreadable, incomplete, or inconsistent response stops
+the command before any mutation. It does not create broad protection rules.
+Avoid concurrent protection edits while it runs: GitHub's checks-array update is
+a read/modify/write operation without an atomic lease. Review the resulting checks
+in GitHub after running it.
+
+The existing required gate was verified using [temporary PR #62](https://github.com/davidav5000/team7repo/pull/62):
+**Test and lint** was required and failed solely on the intentional probe, while
+the PR remained blocked. That draft PR was closed without merging and its branch
+deleted; no failing probe belongs in a release. This verifies CI protection, not
+deployment readiness.
+
 ## Attendance limits and discovery
 
 Create and Edit offer **Attendance limit (optional)**. Leave it blank for unlimited
