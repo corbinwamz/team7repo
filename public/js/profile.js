@@ -85,10 +85,7 @@ function renderAvatar(user) {
 async function loadProfile() {
   errorBox.textContent = '';
   try {
-    const [profileData, activityData] = await Promise.all([
-      api.getJson('/users/me'),
-      api.getJson('/users/me/activities'),
-    ]);
+    const profileData = await api.getJson('/users/me');
     const user = profileData.user;
     profileName.textContent = user.name;
     profileUsername.textContent = `@${user.username}`;
@@ -96,11 +93,6 @@ async function loadProfile() {
     renderAvatar(user);
     savedUser = user;
     updateAvatarControls();
-    document.getElementById('hosting-count').textContent =
-      activityData.hosting?.length ?? 0;
-    document.getElementById('going-count').textContent = activityData.going?.length ?? 0;
-    renderActivities(hostingList, hostingEmpty, activityData.hosting);
-    renderActivities(goingList, goingEmpty, activityData.going);
   } catch (error) {
     if (error.status === 401) {
       globalThis.location.assign('login.html');
@@ -201,4 +193,32 @@ globalThis.addEventListener('pagehide', () => {
   updateAvatarControls();
 });
 
+async function loadUserActivities() {
+  try {
+    const activityData = await api.getJson('/users/me/activities');
+    const now = Date.now();
+    const going = Array.isArray(activityData.going) ? activityData.going : [];
+    const upcoming = going.filter(
+      (activity) => new Date(activity.startsAt).getTime() >= now,
+    );
+    const past = going.filter((activity) => new Date(activity.startsAt).getTime() < now);
+    document.getElementById('hosting-count').textContent =
+      activityData.hosting?.length ?? 0;
+    document.getElementById('going-count').textContent = upcoming.length;
+    document.getElementById('attended-count').textContent = past.length;
+    renderActivities(hostingList, hostingEmpty, activityData.hosting);
+    renderActivities(goingList, goingEmpty, upcoming);
+    renderActivities(
+      document.getElementById('attended-list'),
+      document.getElementById('attended-empty'),
+      past,
+    );
+  } catch (error) {
+    if (error.status === 401) globalThis.location.assign('login.html');
+    document.getElementById('profile-activities-error').textContent =
+      'Unable to load your activities. Reload the page to try again.';
+  }
+}
+
 loadProfile();
+loadUserActivities();

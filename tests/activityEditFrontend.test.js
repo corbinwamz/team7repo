@@ -17,6 +17,8 @@ async function editInTimezone() {
       'latitude',
       'longitude',
       'capacity',
+      'category',
+      'coverUrl',
     ].map((name) => [name, { value: '' }]),
   );
   const button = {};

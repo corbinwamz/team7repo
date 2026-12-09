@@ -132,6 +132,35 @@
             </p>
           </fieldset>
 
+          <div class="form-row">
+            <div class="form-field">
+              <label for="category">Category</label>
+              <select id="category" name="category">
+                <option value="Social">Social</option>
+                <option value="Sports">Sports</option>
+                <option value="Arts">Arts</option>
+                <option value="Academic">Academic</option>
+                <option value="Service">Service</option>
+                <option value="Other" selected>Other</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="coverUrl">Cover image URL (optional)</label>
+              <input
+                id="coverUrl"
+                name="coverUrl"
+                type="url"
+                maxlength="2048"
+                pattern="https://.*"
+                aria-describedby="cover-hint"
+                placeholder="https://example.com/photo.jpg"
+              />
+              <p class="hint" id="cover-hint">
+                Use an HTTPS image URL. Leave blank for a simple category cover.
+              </p>
+            </div>
+          </div>
+
           <div class="form-field">
             <label for="description">Description</label>
             <textarea id="description" name="description" required></textarea>

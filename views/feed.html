@@ -11,6 +11,7 @@
     <script src="js/nav.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/feed.js" defer></script>
+    <script src="js/discovery.js" defer></script>
   </head>
   <body class="feed-page">
     <a class="skip-link" href="#main-content">Skip to feed</a>
@@ -101,31 +102,60 @@
             <h2 id="feed-title">Campus feed</h2>
             <span class="feed-label">Made for getting together</span>
           </div>
-          <fieldset class="feed-filters">
-            <legend>Filter activities</legend>
-            <div>
-              <label for="filter-location">Location</label>
-              <input
-                id="filter-location"
-                name="location"
-                form="search-form"
-                type="text"
-                maxlength="200"
-                placeholder="e.g. Library"
-              />
-            </div>
-            <div>
-              <label for="filter-from">From date</label>
-              <input id="filter-from" name="from" form="search-form" type="date" />
-            </div>
-            <div>
-              <label for="filter-to">Through date</label>
-              <input id="filter-to" name="to" form="search-form" type="date" />
-            </div>
-            <button class="btn btn-secondary" type="submit" form="search-form">
-              Apply filters
+          <nav class="category-navigation" aria-label="Activity categories">
+            <input
+              id="filter-category"
+              name="category"
+              form="search-form"
+              type="hidden"
+            />
+            <button id="category-all" type="button" aria-pressed="true">All</button>
+            <button id="category-social" type="button" aria-pressed="false">
+              Social
             </button>
-          </fieldset>
+            <button id="category-sports" type="button" aria-pressed="false">
+              Sports
+            </button>
+            <button id="category-arts" type="button" aria-pressed="false">Arts</button>
+            <button id="category-academic" type="button" aria-pressed="false">
+              Academic
+            </button>
+            <button id="category-service" type="button" aria-pressed="false">
+              Service
+            </button>
+            <button id="category-other" type="button" aria-pressed="false">Other</button>
+          </nav>
+          <details class="advanced-filters" id="advanced-filters">
+            <summary>
+              More filters
+              <span id="advanced-filter-status" class="filter-indicator" hidden></span>
+            </summary>
+            <fieldset class="feed-filters">
+              <legend>Filter activities</legend>
+              <div>
+                <label for="filter-location">Location</label>
+                <input
+                  id="filter-location"
+                  name="location"
+                  form="search-form"
+                  type="text"
+                  maxlength="200"
+                  placeholder="e.g. Library"
+                />
+              </div>
+              <div>
+                <label for="filter-from">From date</label>
+                <input id="filter-from" name="from" form="search-form" type="date" />
+              </div>
+              <div>
+                <label for="filter-to">Through date</label>
+                <input id="filter-to" name="to" form="search-form" type="date" />
+              </div>
+              <button class="btn btn-secondary" type="submit" form="search-form">
+                Apply filters
+              </button>
+            </fieldset>
+          </details>
           <div class="alert" id="feed-error" role="alert"></div>
           <p id="feed-login-hint" hidden><a href="login.html">Sign in to continue</a></p>
           <p class="feed-status" id="feed-status" role="status">Loading activities…</p>
@@ -143,6 +173,29 @@
           >
         </section>
       </main>
+      <aside
+        class="discovery-sidebar"
+        aria-label="Discover activities"
+        id="activity-discovery"
+        aria-busy="true"
+      >
+        <p id="discovery-status" role="status">Loading campus highlights…</p>
+        <p class="alert" id="discovery-error" role="alert"></p>
+        <button class="btn btn-secondary" id="discovery-retry" type="button" hidden>
+          Retry highlights
+        </button>
+        <section class="card" aria-labelledby="trending-title">
+          <h2 id="trending-title">Trending on campus</h2>
+          <p class="hint">Upcoming plans with the most people going.</p>
+          <ul id="trending-list" class="discovery-list"></ul>
+          <p id="trending-empty" class="muted" hidden>No upcoming activities yet.</p>
+        </section>
+        <section class="card" aria-labelledby="upcoming-title">
+          <h2 id="upcoming-title">Coming up next</h2>
+          <ul id="upcoming-list" class="discovery-list"></ul>
+          <p id="upcoming-empty" class="muted" hidden>No upcoming activities yet.</p>
+        </section>
+      </aside>
     </div>
   </body>
 </html>

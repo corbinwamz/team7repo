@@ -121,3 +121,31 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.student-details {
+  margin: 1.5rem 0;
+}
+.student-details dt {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-top: 1rem;
+}
+.student-details dd {
+  margin: 0.3rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.profile-editor summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.5rem 0;
+}
+.profile-editor summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.profile-editor form {
+  margin-top: 1rem;
+}

@@ -13,6 +13,8 @@ function setup(page = 'new', overrides = {}) {
     latitude: '',
     longitude: '',
     capacity: '',
+    category: 'Other',
+    coverUrl: '',
     ...overrides,
   };
   const fields = Object.fromEntries(
@@ -123,4 +125,35 @@ test('edit stays disabled until authorized data loads, then preserves draft on f
   expect(fields.title.value).toBe('My edited draft');
   expect(nodes['#activity-login-hint'].hidden).toBe(false);
   expect(button.disabled).toBe(false);
+});
+
+test('new activity submits selected category and optional cover', async () => {
+  const { form, api } = setup('new', {
+    category: 'Sports',
+    coverUrl: ' https://example.com/photo.jpg ',
+  });
+  await form.handlers.submit({ preventDefault() {} });
+  expect(api.postJson).toHaveBeenCalledWith(
+    '/activities',
+    expect.objectContaining({
+      category: 'Sports',
+      coverUrl: 'https://example.com/photo.jpg',
+    }),
+  );
+});
+
+test('edit restores category and cover and can clear the cover', async () => {
+  const { form, fields, api } = setup('edit', {
+    category: 'Arts',
+    coverUrl: 'https://example.com/photo.jpg',
+  });
+  await tick();
+  expect(fields.category.value).toBe('Arts');
+  expect(fields.coverUrl.value).toBe('https://example.com/photo.jpg');
+  fields.coverUrl.value = '';
+  await form.handlers.submit({ preventDefault() {} });
+  expect(api.putJson).toHaveBeenCalledWith(
+    '/activities/9',
+    expect.objectContaining({ category: 'Arts', coverUrl: null }),
+  );
 });

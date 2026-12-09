@@ -53,6 +53,8 @@
       form.elements.startsAt.value = originalLocalStartsAt;
       form.elements.location.value = activity.location;
       form.elements.description.value = activity.description;
+      form.elements.category.value = activity.category || 'Other';
+      form.elements.coverUrl.value = activity.coverUrl || '';
       form.elements.capacity.value = String(activity.capacity ?? '');
       form.elements.latitude.value = activity.latitude ?? '';
       form.elements.longitude.value = activity.longitude ?? '';
@@ -103,6 +105,8 @@
             : new Date(localStartsAt).toISOString(),
         location: form.elements.location.value.trim(),
         description: form.elements.description.value.trim(),
+        category: form.elements.category.value,
+        coverUrl: form.elements.coverUrl.value.trim() || null,
         capacity: optionalNumber(form.elements.capacity.value),
         latitude: optionalNumber(form.elements.latitude.value),
         longitude: optionalNumber(form.elements.longitude.value),

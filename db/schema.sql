@@ -13,6 +13,11 @@ CREATE TABLE IF NOT EXISTS users (
 
 -- Also upgrades existing databases; CREATE TABLE IF NOT EXISTS does not add columns.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS biography TEXT NOT NULL DEFAULT ''
+  CHECK (length(biography) <= 1000);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS major VARCHAR(100) NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS interests TEXT NOT NULL DEFAULT ''
+  CHECK (length(interests) <= 300);
 
 -- Image bytes are loaded only when serving a picture, not in profile/comment queries.
 -- The primary key allows one stored picture per user; revision versions its URL.
@@ -45,6 +50,14 @@ CREATE INDEX IF NOT EXISTS activities_creator_id_idx ON activities (creator_id);
 -- Existing activities remain unlimited; rerunning initialization preserves limits.
 ALTER TABLE activities ADD COLUMN IF NOT EXISTS capacity INTEGER
   CHECK (capacity BETWEEN 1 AND 100000);
+
+-- Optional covers and categories upgrade existing rows without replacing their data.
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS cover_url TEXT
+  CHECK (length(cover_url) <= 2048 AND cover_url ~* '^https://');
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS category VARCHAR(20) NOT NULL DEFAULT 'Other'
+  CHECK (category IN ('Social', 'Sports', 'Arts', 'Academic', 'Service', 'Other'));
+CREATE INDEX IF NOT EXISTS activities_category_starts_at_idx
+  ON activities (category, starts_at);
 
 CREATE TABLE IF NOT EXISTS attendance (
   user_id     INTEGER     NOT NULL REFERENCES users (id)      ON DELETE CASCADE,
