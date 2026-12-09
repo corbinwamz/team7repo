@@ -105,6 +105,8 @@ describe('activity model database contract', () => {
       43.826,
       -111.789,
       null,
+      null,
+      'Other',
     ]);
   });
 
@@ -138,6 +140,10 @@ describe('activity model database contract', () => {
       null,
       null,
       5,
+      false,
+      null,
+      false,
+      null,
     ]);
     expect(client.query.mock.calls[1][0]).toContain('FOR UPDATE');
     expect(client.query).toHaveBeenLastCalledWith('COMMIT');

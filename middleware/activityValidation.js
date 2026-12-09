@@ -1,6 +1,15 @@
 const { body, param, query } = require('express-validator');
+const categories = require('../config/activityCategories');
 
 const searchValidation = [
+  query('category')
+    .optional()
+    .isString()
+    .withMessage('Category must be a string')
+    .bail()
+    .trim()
+    .isIn(categories)
+    .withMessage('Choose a valid category'),
   query('q')
     .optional()
     .isString()
@@ -53,6 +62,37 @@ const activityIdValidation = [
 ];
 
 const activityValidation = [
+  body('category')
+    .optional()
+    .isString()
+    .withMessage('Category must be a string')
+    .bail()
+    .trim()
+    .isIn(categories)
+    .withMessage('Choose a valid category'),
+  body('coverUrl')
+    .optional()
+    .custom((value) => value === null || typeof value === 'string')
+    .withMessage('Cover image must be an HTTPS URL or blank')
+    .bail()
+    .customSanitizer((value) => (value === null ? null : value.trim() || null))
+    .custom((value) => {
+      if (value === null) return true;
+      if (value.length > 2048 || /[\s\\]/.test(value)) return false;
+      try {
+        const url = new URL(value);
+        return (
+          value.startsWith('https://') &&
+          url.protocol === 'https:' &&
+          Boolean(url.hostname) &&
+          !url.username &&
+          !url.password
+        );
+      } catch {
+        return false;
+      }
+    })
+    .withMessage('Cover image must be a valid HTTPS URL of 2048 characters or fewer'),
   body('capacity')
     .optional()
     .custom((value) => {

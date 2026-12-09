@@ -12,6 +12,7 @@
     <script src="js/nav.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/profile.js" defer></script>
+    <script src="js/profile-details.js" defer></script>
     <script src="js/logout.js" defer></script>
   </head>
   <body class="activity-page profile-page">
@@ -37,7 +38,7 @@
 
       <div class="activity-page-heading">
         <h1>My profile</h1>
-        <p>Manage your profile photo and see the activities you’re part of.</p>
+        <p>Tell your campus story and see the activities you’re part of.</p>
       </div>
       <div class="alert" id="profile-error" role="alert"></div>
 
@@ -53,6 +54,54 @@
               <p class="muted small" id="profile-username"></p>
             </div>
           </div>
+
+          <dl class="student-details">
+            <dt>Major</dt>
+            <dd id="student-major">Loading…</dd>
+            <dt>Biography</dt>
+            <dd id="student-biography">Loading…</dd>
+            <dt>Interests</dt>
+            <dd id="student-interests">Loading…</dd>
+          </dl>
+          <details class="profile-editor">
+            <summary>Edit student details</summary>
+            <form id="student-form">
+              <div class="form-field">
+                <label for="major">Major</label
+                ><input id="major" name="major" maxlength="100" disabled />
+              </div>
+              <div class="form-field">
+                <label for="biography">Biography</label
+                ><textarea
+                  id="biography"
+                  name="biography"
+                  maxlength="1000"
+                  rows="4"
+                  disabled
+                ></textarea>
+              </div>
+              <div class="form-field">
+                <label for="interests">Interests</label
+                ><input
+                  id="interests"
+                  name="interests"
+                  maxlength="300"
+                  aria-describedby="interests-hint"
+                  disabled
+                />
+                <p class="hint" id="interests-hint">
+                  Separate interests with commas, such as music, hiking, robotics.
+                </p>
+              </div>
+              <button class="btn" id="student-save" type="submit" disabled>
+                Save details
+              </button>
+            </form>
+          </details>
+          <p id="student-status" role="status"></p>
+          <button class="btn btn-secondary" id="student-retry" type="button" hidden>
+            Retry student details
+          </button>
 
           <form id="avatar-form" class="avatar-form">
             <div class="form-field">
@@ -96,6 +145,7 @@
         </section>
 
         <div>
+          <p class="alert" id="profile-activities-error" role="alert"></p>
           <section class="card" aria-labelledby="hosting-heading">
             <div class="profile-section-heading">
               <h2 id="hosting-heading">Hosting</h2>
@@ -112,7 +162,7 @@
 
           <section class="card" aria-labelledby="going-heading">
             <div class="profile-section-heading">
-              <h2 id="going-heading">Going to</h2>
+              <h2 id="going-heading">Upcoming plans</h2>
               <span class="badge" id="going-count" aria-label="Activities attending"
                 >—</span
               >
@@ -121,6 +171,20 @@
             <div class="profile-empty" id="going-empty" hidden>
               <p>You haven’t joined any activities yet.</p>
               <a class="btn btn-secondary" href="index.html">Browse activities</a>
+            </div>
+          </section>
+          <section class="card" aria-labelledby="attended-heading">
+            <div class="profile-section-heading">
+              <h2 id="attended-heading">Past activities</h2>
+              <span class="badge" id="attended-count">—</span>
+            </div>
+            <p class="hint">
+              Activities you signed up for that have started. Registration does not
+              confirm attendance.
+            </p>
+            <ul class="attendee-list profile-activity-list" id="attended-list"></ul>
+            <div class="profile-empty" id="attended-empty" hidden>
+              <p>No past activity registrations yet.</p>
             </div>
           </section>
         </div>

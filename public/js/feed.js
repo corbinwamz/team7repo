@@ -13,11 +13,24 @@
   const loginHint = document.querySelector('#feed-login-hint');
   const filters = {
     q: searchInput,
+    category: document.querySelector('#filter-category'),
     location: document.querySelector('#filter-location'),
     from: document.querySelector('#filter-from'),
     to: document.querySelector('#filter-to'),
   };
+  const categories = ['Social', 'Sports', 'Arts', 'Academic', 'Service', 'Other'];
+  const categoryButtons = ['', ...categories].map((category) => ({
+    category,
+    button: document.querySelector(`#category-${category.toLowerCase() || 'all'}`),
+  }));
+  const advancedPanel = document.querySelector('#advanced-filters');
+  const advancedStatus = document.querySelector('#advanced-filter-status');
   let latestRequest = 0;
+
+  function updateCategoryButtons() {
+    for (const { category, button } of categoryButtons)
+      button.setAttribute('aria-pressed', String(filters.category.value === category));
+  }
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -26,7 +39,7 @@
     return node;
   }
 
-  function createActivityCard(activity) {
+  function createActivityCard(activity, pastLabel) {
     const article = element('article', 'card activity-card');
     const activityUrl = `activity.html?id=${encodeURIComponent(activity.id)}`;
     const hostName =
@@ -79,7 +92,9 @@
     );
     scheduleCopy.append(when, location);
     schedule.append(badge, scheduleCopy);
-    body.append(title, description, schedule);
+    body.append(title);
+    if (pastLabel) body.append(element('span', 'activity-past-badge', pastLabel));
+    body.append(description, schedule);
 
     const footer = element('div', 'activity-footer');
     const link = element('a', '', 'View activity');
@@ -101,12 +116,77 @@
           : `${goingCount} / ${activity.capacity} going · ${remaining === 0 ? 'Full' : `${remaining} ${remaining === 1 ? 'spot' : 'spots'} left`}`,
       ),
     );
-    article.append(host, body, footer);
+    const category = categories.includes(activity.category) ? activity.category : 'Other';
+    const cover = element('div', `activity-cover cover-${category.toLowerCase()}`);
+    const fallback = element('span', 'cover-category', category);
+    const symbols = {
+      Social: '◎',
+      Sports: '◉',
+      Arts: '♫',
+      Academic: '✧',
+      Service: '♡',
+      Other: '✦',
+    };
+    const artwork = element('span', 'cover-artwork', symbols[category]);
+    artwork.setAttribute('aria-hidden', 'true');
+    cover.append(fallback, artwork);
+    try {
+      const url = new URL(activity.coverUrl);
+      if (url.protocol === 'https:' && !url.username && !url.password) {
+        const image = element('img');
+        image.alt = '';
+        image.loading = 'lazy';
+        image.referrerPolicy = 'no-referrer';
+        image.addEventListener('error', () => {
+          image.hidden = true;
+          artwork.hidden = false;
+        });
+        image.addEventListener('load', () => {
+          artwork.hidden = true;
+        });
+        image.src = url.href;
+        cover.append(image);
+      }
+    } catch {
+      // Activities without a valid cover retain the category artwork.
+    }
+    article.append(cover, host, body, footer);
     return article;
   }
 
   function renderActivities(activities, query) {
-    feed.replaceChildren(...activities.map(createActivityCard));
+    const now = Date.now();
+    const ordered = activities.map((activity, index) => {
+      const start =
+        typeof activity.startsAt === 'string' && activity.startsAt.trim()
+          ? Date.parse(activity.startsAt)
+          : NaN;
+      const end =
+        typeof activity.endsAt === 'string' && activity.endsAt.trim()
+          ? Date.parse(activity.endsAt)
+          : NaN;
+      const validStart = Number.isFinite(start);
+      const validEnd = validStart && Number.isFinite(end) && end >= start;
+      const past = validStart && (validEnd ? end : start) <= now;
+      return {
+        activity,
+        index,
+        start,
+        group: validStart ? (past ? 1 : 0) : 2,
+        pastLabel: past ? (validEnd ? 'Event ended' : 'Past event') : '',
+      };
+    });
+    ordered.sort(
+      (a, b) =>
+        a.group - b.group ||
+        (a.group === 2 ? 0 : a.group === 1 ? b.start - a.start : a.start - b.start) ||
+        a.index - b.index,
+    );
+    feed.replaceChildren(
+      ...ordered.map(({ activity, pastLabel }) =>
+        createActivityCard(activity, pastLabel),
+      ),
+    );
     feed.hidden = activities.length === 0;
     emptyState.hidden = activities.length !== 0;
     emptyTitle.textContent = query ? 'No plans found' : 'A little quiet here';
@@ -131,6 +211,12 @@
 
   function updateSearchActions() {
     const active = new URLSearchParams(globalThis.location.search);
+    const advancedCount = ['location', 'from', 'to'].filter((name) =>
+      active.get(name)?.trim(),
+    ).length;
+    advancedStatus.hidden = advancedCount === 0;
+    advancedStatus.textContent = `${advancedCount} active`;
+    updateCategoryButtons();
     form.setAttribute(
       'data-has-query',
       String(
@@ -148,11 +234,15 @@
     const params = new URLSearchParams(globalThis.location.search);
     for (const [name, input] of Object.entries(filters))
       input.value = params.get(name) || '';
+    advancedPanel.open = ['location', 'from', 'to'].some((name) =>
+      params.get(name)?.trim(),
+    );
     updateSearchActions();
   }
 
   function filterSummary(params) {
     const parts = [];
+    if (params.get('category')) parts.push(params.get('category'));
     if (params.get('q')) parts.push(`“${params.get('q')}”`);
     if (params.get('location')) parts.push(`location “${params.get('location')}”`);
     if (params.get('from')) parts.push(`from ${params.get('from')}`);
@@ -163,6 +253,7 @@
   function validDateRange() {
     if (filters.from.value && filters.to.value && filters.from.value > filters.to.value) {
       error.textContent = 'Through date must be on or after From date.';
+      advancedPanel.open = true;
       filters.to.focus?.();
       return false;
     }
@@ -222,6 +313,7 @@
 
   clearButton.addEventListener('click', () => {
     for (const input of Object.values(filters)) input.value = '';
+    advancedPanel.open = false;
     const url = new URL(globalThis.location.href);
     url.search = '';
     globalThis.history.pushState({}, '', url);
@@ -233,6 +325,18 @@
     restoreFilters();
     loadActivities();
   });
+
+  function applyCategory(category) {
+    if (!validDateRange()) return;
+    filters.category.value = category;
+    const url = getSearchUrl();
+    globalThis.history.pushState({}, '', url);
+    updateSearchActions();
+    loadActivities();
+  }
+
+  for (const { category, button } of categoryButtons)
+    button.addEventListener('click', () => applyCategory(category));
 
   restoreFilters();
   loadActivities();

@@ -1,7 +1,7 @@
 const db = require('./db');
 const withActivityLock = require('./withActivityLock');
 
-async function list({ q, location, from, to } = {}) {
+async function list({ q, location, from, to, category } = {}) {
   const conditions = [];
   const params = [];
 
@@ -27,6 +27,11 @@ async function list({ q, location, from, to } = {}) {
     conditions.push(`a.starts_at < ($${params.length}::date + INTERVAL '1 day')`);
   }
 
+  if (category) {
+    params.push(category);
+    conditions.push(`a.category = $${params.length}`);
+  }
+
   const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
   const result = await db.query(
@@ -40,6 +45,8 @@ async function list({ q, location, from, to } = {}) {
        a.location,
        a.description,
        a.capacity,
+       a.cover_url AS "coverUrl",
+       a.category,
        a.latitude,
        a.longitude,
        a.created_at AS "createdAt",
@@ -57,6 +64,34 @@ async function list({ q, location, from, to } = {}) {
   return result.rows;
 }
 
+// Both lists use one database snapshot so they agree about attendance and time.
+async function discovery() {
+  const result = await db.query(
+    `WITH candidates AS (
+       SELECT a.id, a.creator_id AS "creatorId", u.username AS "creatorUsername",
+              u.name AS "creatorName", a.title, a.starts_at AS "startsAt",
+              a.location, a.description, a.capacity, a.cover_url AS "coverUrl",
+              a.category, a.latitude, a.longitude,
+              COUNT(att.user_id) FILTER (WHERE att.status = 'going')::INTEGER AS "goingCount"
+       FROM activities a
+       JOIN users u ON u.id = a.creator_id
+       LEFT JOIN attendance att ON att.activity_id = a.id
+       WHERE a.starts_at >= now()
+       GROUP BY a.id, u.username, u.name
+     )
+     SELECT
+       COALESCE((SELECT json_agg(upcoming) FROM (
+         SELECT * FROM candidates ORDER BY "startsAt" ASC, id ASC LIMIT 5
+       ) upcoming), '[]'::json) AS upcoming,
+       COALESCE((SELECT json_agg(trending) FROM (
+         SELECT * FROM candidates
+         ORDER BY "goingCount" DESC, "startsAt" ASC, id ASC LIMIT 5
+       ) trending), '[]'::json) AS trending`,
+    [],
+  );
+  return result.rows[0];
+}
+
 async function findById(id) {
   const result = await db.query(
     `SELECT
@@ -69,6 +104,8 @@ async function findById(id) {
        a.location,
        a.description,
        a.capacity,
+       a.cover_url AS "coverUrl",
+       a.category,
        a.latitude,
        a.longitude,
        a.created_at AS "createdAt",
@@ -95,6 +132,8 @@ async function create({
   latitude,
   longitude,
   capacity = null,
+  coverUrl = null,
+  category = 'Other',
 }) {
   const result = await db.query(
     `INSERT INTO activities (
@@ -105,9 +144,11 @@ async function create({
        description,
        latitude,
        longitude,
-       capacity
+       capacity,
+       cover_url,
+       category
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
      RETURNING
        id,
        creator_id AS "creatorId",
@@ -118,9 +159,22 @@ async function create({
        latitude,
        longitude,
        capacity,
+       cover_url AS "coverUrl",
+       category,
        created_at AS "createdAt",
        updated_at AS "updatedAt"`,
-    [creatorId, title, startsAt, location, description, latitude, longitude, capacity],
+    [
+      creatorId,
+      title,
+      startsAt,
+      location,
+      description,
+      latitude,
+      longitude,
+      capacity,
+      coverUrl,
+      category,
+    ],
   );
 
   return result.rows[0];
@@ -128,7 +182,17 @@ async function create({
 
 async function update(
   id,
-  { title, startsAt, location, description, latitude, longitude, capacity },
+  {
+    title,
+    startsAt,
+    location,
+    description,
+    latitude,
+    longitude,
+    capacity,
+    coverUrl,
+    category,
+  },
 ) {
   return withActivityLock(id, async (client, existing) => {
     const nextCapacity = capacity === undefined ? existing.capacity : capacity;
@@ -154,6 +218,8 @@ async function update(
        latitude = $6,
        longitude = $7,
        capacity = $8,
+       cover_url = CASE WHEN $9::boolean THEN $10::text ELSE cover_url END,
+       category = CASE WHEN $11::boolean THEN $12::varchar ELSE category END,
        updated_at = now()
      WHERE id = $1
      RETURNING
@@ -166,9 +232,24 @@ async function update(
        latitude,
        longitude,
        capacity,
+       cover_url AS "coverUrl",
+       category,
        created_at AS "createdAt",
        updated_at AS "updatedAt"`,
-      [id, title, startsAt, location, description, latitude, longitude, nextCapacity],
+      [
+        id,
+        title,
+        startsAt,
+        location,
+        description,
+        latitude,
+        longitude,
+        nextCapacity,
+        coverUrl !== undefined,
+        coverUrl ?? null,
+        category !== undefined,
+        category ?? null,
+      ],
     );
 
     return result.rows[0] || null;
@@ -188,6 +269,7 @@ async function deleteById(id) {
 
 module.exports = {
   list,
+  discovery,
   findById,
   create,
   update,

@@ -27,14 +27,16 @@ function activityFields(body) {
     latitude: hasCoordinates ? Number(body.latitude) : null,
     longitude: hasCoordinates ? Number(body.longitude) : null,
   };
-  // Omitted limits preserve an existing activity's capacity for older clients.
-  if (Object.hasOwn(body, 'capacity')) fields.capacity = body.capacity;
+  // Omitted optional fields preserve saved values for older clients.
+  for (const field of ['capacity', 'coverUrl', 'category']) {
+    if (Object.hasOwn(body, field)) fields[field] = body[field];
+  }
   return fields;
 }
 
 function searchFilters(query) {
   const filters = {};
-  const textFields = ['q', 'location'];
+  const textFields = ['q', 'location', 'category'];
 
   for (const field of textFields) {
     const value = typeof query[field] === 'string' ? query[field].trim() : '';
@@ -54,6 +56,14 @@ async function listActivities(req, res, next) {
   try {
     const activities = await Activity.list(searchFilters(req.query));
     return res.json({ activities });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function getDiscovery(_req, res, next) {
+  try {
+    return res.json(await Activity.discovery());
   } catch (err) {
     return next(err);
   }
@@ -155,6 +165,7 @@ async function deleteActivity(req, res, next) {
 
 module.exports = {
   listActivities,
+  getDiscovery,
   getActivity,
   createActivity,
   updateActivity,

@@ -362,3 +362,41 @@ Register an account, then open Create and post an activity. Log out and sign in
 with the same account to verify login and saved activities. Posting requires a
 session; the backend identifies the activity creator from that session.
 Never commit `.env` or share its generated credentials.
+
+## Activity covers, categories, and student profiles
+
+Before starting this version against an existing application database, run
+`npm run db:init` explicitly with the intended `DATABASE_URL`. The additive upgrade
+preserves existing records, gives existing activities the **Other** category and no
+cover image, and initializes biography, major, and interests as empty strings.
+The application does not migrate the database at startup.
+
+Create and Edit accept an optional **Cover image URL** and a category. Cover images
+use an HTTPS URL of at most 2,048 characters without embedded credentials; a blank
+or `null` URL clears the image. The browser loads the remote image directly, so
+choose a host you trust and have permission to use. Missing or unavailable images
+use the card's blue-and-white fallback. The server stores the URL rather than
+fetching or uploading image bytes. Supported categories are **Social**, **Sports**,
+**Arts**, **Academic**, **Service**, and **Other**. Older clients that omit these
+fields keep saved values on edit; new activities default to no cover and **Other**.
+
+`GET /activities` also accepts an exact `category` filter, combined with the existing
+search, location, and date filters. `GET /activities/discovery` requires a signed-in
+session and returns `{ upcoming: [...], trending: [...] }`, with at most five future
+activities in each list. Upcoming is ordered by start time and ID; trending is
+ordered by current **going** count, then start time and ID. Sidebar discovery is
+campus-wide and independent of the feed's selected filters. No sample activities
+are inserted or returned.
+
+`GET /users/me` includes `biography`, `major`, and `interests` for the signed-in
+student. `PUT /users/me` requires authentication and accepts all three fields as
+strings: biography up to 1,000 characters, major up to 100, and interests up to 300.
+Interests are free text, with commas suggested for separating topics. Values are
+trimmed; empty strings clear a field. The session identifies the account being
+updated. The response is `{ user: ... }` with profile fields and the saved avatar
+URL, excluding contact information and password hashes. Validation failures return
+`400` with `{ error, details }`; a missing account returns `404`.
+
+Profile activity lists continue to use `/users/me/activities`. Past registrations
+reflect the student's **going** status for activities whose start time has passed;
+the app has no check-in data and does not claim verified attendance.

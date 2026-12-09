@@ -25,13 +25,25 @@ async function create({ name, username, contactInfo, passwordHash }) {
 
 async function findPublicById(id) {
   const result = await db.query(
-    `SELECT id, name, username, contact AS contact_info, avatar_url AS "avatarUrl"
+    `SELECT id, name, username, contact AS contact_info, avatar_url AS "avatarUrl",
+            biography, major, interests
      FROM users
      WHERE id = $1
      LIMIT 1`,
     [id],
   );
 
+  return result.rows[0] || null;
+}
+
+async function updateProfile(id, { biography, major, interests }) {
+  const result = await db.query(
+    `UPDATE users
+     SET biography = $2, major = $3, interests = $4
+     WHERE id = $1
+     RETURNING id, name, username, avatar_url AS "avatarUrl", biography, major, interests`,
+    [id, biography, major, interests],
+  );
   return result.rows[0] || null;
 }
 
@@ -52,4 +64,5 @@ module.exports = {
   create,
   findPublicById,
   updateAvatar,
+  updateProfile,
 };

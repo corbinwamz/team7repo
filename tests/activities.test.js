@@ -138,6 +138,8 @@ describe('activity routes through the application', () => {
       null,
       null,
       null,
+      null,
+      'Other',
     ]);
   });
 
@@ -163,6 +165,8 @@ describe('activity routes through the application', () => {
       null,
       null,
       null,
+      null,
+      'Other',
     ]);
   });
 
@@ -263,6 +267,10 @@ describe('activity routes through the application', () => {
       input.description,
       null,
       null,
+      null,
+      false,
+      null,
+      false,
       null,
     ]);
   });

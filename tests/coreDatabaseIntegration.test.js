@@ -203,6 +203,74 @@ describeDatabase('core PostgreSQL integration', () => {
   describe('core relationships and model persistence', () => {
     beforeEach(initialize);
 
+    test('persists enhanced profiles and activity metadata through schema reruns and legacy edits', async () => {
+      const user = await createUser();
+      const profile = {
+        biography: 'I enjoy building things.',
+        major: 'Computer Science',
+        interests: 'Piano, soccer',
+      };
+      expect(await User.updateProfile(user.id, profile)).toMatchObject(profile);
+      const activity = await createActivity(user.id, {
+        category: 'Sports',
+        coverUrl: 'https://example.com/soccer.jpg',
+      });
+      await initialize();
+      expect(await User.findPublicById(user.id)).toMatchObject(profile);
+      const saved = await Activity.findById(activity.id);
+      expect(saved).toMatchObject({
+        category: 'Sports',
+        coverUrl: 'https://example.com/soccer.jpg',
+      });
+      const legacy = { ...saved };
+      delete legacy.category;
+      delete legacy.coverUrl;
+      await Activity.update(activity.id, { ...legacy, title: 'Updated game' });
+      expect(await Activity.list({ q: 'Updated', category: 'Sports' })).toEqual([
+        expect.objectContaining({
+          id: activity.id,
+          coverUrl: 'https://example.com/soccer.jpg',
+        }),
+      ]);
+      expect(await Activity.list({ category: 'Arts' })).toEqual([]);
+      await Activity.update(activity.id, { ...saved, coverUrl: null, category: 'Arts' });
+      expect(await Activity.findById(activity.id)).toMatchObject({
+        coverUrl: null,
+        category: 'Arts',
+      });
+    });
+
+    test('discovery uses real attendance, excludes past activities, and bounds both lists', async () => {
+      const owner = await createUser('owner');
+      const guest = await createUser('guest');
+      const activities = [];
+      for (let index = 0; index < 7; index += 1) {
+        activities.push(
+          await createActivity(owner.id, {
+            startsAt: `2999-01-${String(index + 1).padStart(2, '0')}T18:00:00Z`,
+          }),
+        );
+      }
+      const past = await createActivity(owner.id, { startsAt: '2000-01-01T18:00:00Z' });
+      await Attendance.setGoing(past.id, owner.id);
+      await Attendance.setGoing(past.id, guest.id);
+      await Attendance.setGoing(activities[6].id, guest.id);
+      const discovery = await Activity.discovery();
+      expect(discovery.upcoming.map((activity) => activity.id)).toEqual(
+        activities.slice(0, 5).map((activity) => activity.id),
+      );
+      expect(discovery.trending.map((activity) => activity.id)).toEqual([
+        activities[6].id,
+        ...activities.slice(0, 4).map((activity) => activity.id),
+      ]);
+      expect(discovery.trending[0].goingCount).toBe(1);
+      for (const activity of [...discovery.upcoming, ...discovery.trending]) {
+        expect(activity.id).not.toBe(past.id);
+        expect(activity).not.toHaveProperty('contact');
+        expect(activity).not.toHaveProperty('password_hash');
+      }
+    });
+
     test('two users complete the authenticated launch journey with ownership, capacity, privacy and cascades', async () => {
       const app = createApp();
       const owner = request.agent(app);

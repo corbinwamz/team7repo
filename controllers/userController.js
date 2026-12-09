@@ -12,6 +12,29 @@ async function getMe(req, res, next) {
   }
 }
 
+async function updateProfile(req, res, next) {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      error: 'Invalid profile data',
+      details: errors.array().map(({ path, msg }) => ({ field: path, message: msg })),
+    });
+  }
+
+  try {
+    const { biography, major, interests } = req.body;
+    const user = await User.updateProfile(req.session.userId, {
+      biography,
+      major,
+      interests,
+    });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    return res.json({ user });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 async function updateAvatar(req, res, next) {
   try {
     const avatar = await Avatar.replace(req.session.userId, req.avatarImage);
@@ -49,4 +72,4 @@ async function getAvatar(req, res, next) {
   }
 }
 
-module.exports = { getMe, updateAvatar, removeAvatar, getAvatar };
+module.exports = { getMe, updateProfile, updateAvatar, removeAvatar, getAvatar };

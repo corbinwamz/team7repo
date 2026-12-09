@@ -7,6 +7,7 @@ const {
 } = require('../middleware/activityValidation');
 const {
   listActivities,
+  getDiscovery,
   getActivity,
   createActivity,
   updateActivity,
@@ -16,6 +17,7 @@ const {
 // Mounted at /activities by routes/index.js.
 router.get('/', requireAuth, searchValidation, listActivities);
 router.post('/', requireAuth, activityValidation, createActivity);
+router.get('/discovery', requireAuth, getDiscovery);
 router.get('/:id', activityIdValidation, getActivity);
 router.put('/:id', requireAuth, activityIdValidation, activityValidation, updateActivity);
 router.delete('/:id', requireAuth, activityIdValidation, deleteActivity);
