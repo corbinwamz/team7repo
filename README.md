@@ -1,17 +1,73 @@
 # Campus Activities (team7repo)
 
-Student activity forum. Node.js + Express. See `Activities_Web_App_Project_Plan.docx`.
+Campus Activities is a campus activity board and discussion forum. Students can discover
+events, host their own activities, see who plans to attend, and discuss plans on each
+activity page.
 
-## Setup
+## Instructions for Build and Use
 
+### Build and run
+
+Install Node.js 24 and PostgreSQL. Start PostgreSQL and run these commands from
+the repository root. Skip the `CREATE DATABASE` command if `activities` already exists.
+
+```text
+npm ci
+psql -h localhost -U postgres -c "CREATE DATABASE activities;"
 ```
-npm install
-cp .env.example .env   # set SESSION_SECRET + DATABASE_URL (your pg password/port)
-psql -U postgres -p <port> -c "CREATE DATABASE activities;"
-npm run db:check       # verify DB connection
-npm run db:init        # create/update database tables
-npm run dev            # http://localhost:3000
+
+If you need an `.env` file, copy `.env.example` to `.env` (`Copy-Item .env.example .env`
+in PowerShell or `cp .env.example .env` in Bash). Set `DATABASE_URL` to your local
+PostgreSQL connection string and set `SESSION_SECRET` to a long random value.
+If PostgreSQL uses a different user or port, update the `psql` command and the
+connection string to match.
+
+```text
+npm run db:check
+npm run db:init
+npm run dev
 ```
+
+### Use the software
+
+1. Open <http://localhost:3000/register.html> to create an account. Returning users can
+   log in at <http://localhost:3000/login.html>.
+2. Search the feed or filter by location, date, or category. Select an activity to see
+   its details, choose **I'm Going** when space is available, or post a comment.
+3. Select **Create activity** to share an event. Enter a title, date and time, location,
+   and description. You can add an attendance limit and, with Google Maps configured,
+   a map pin. Use the activity page to edit or delete your own posts.
+4. Open **Profile** to update your details and see your hosted activities and upcoming plans.
+
+## Development Environment
+
+The browser interface uses HTML, CSS, and JavaScript. The server uses Node.js 24,
+Express 5, and PostgreSQL 17 in CI through `pg` 8. Express sessions are stored in
+PostgreSQL, and `bcryptjs` hashes passwords. Google Maps JavaScript API and Places
+are optional integrations. Jest and SuperTest cover application behavior, and ESLint
+and Prettier support code quality and formatting. The lockfile pins npm dependencies.
+
+## Collaborators
+
+The project plan credits David Valverde, Rex Oldham, Corbin Wamsley, and Jay.
+The sprint presentations also credit Ryan.
+
+## Useful Websites to Learn More
+
+- [Node.js documentation](https://nodejs.org/en/docs)
+- [Express documentation](https://expressjs.com/)
+- [PostgreSQL documentation](https://www.postgresql.org/docs/)
+- [Google Maps JavaScript API documentation](https://developers.google.com/maps/documentation/javascript)
+- [Jest documentation](https://jestjs.io/docs/getting-started)
+
+## Future Work
+
+- [ ] Let students bookmark activities before deciding whether to attend.
+- [ ] Notify students when activity details change or new discussion is posted.
+- [ ] Add a way to report inappropriate activity posts or comments for moderation.
+- [ ] Add custom activity tags to complement the existing categories.
+
+See the [project plan](Activities_Web_App_Project_Plan.docx) for the original scope and roadmap.
 
 ## Google Maps
 
