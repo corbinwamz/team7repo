@@ -23,10 +23,14 @@ If PostgreSQL uses a different user or port, update the `psql` command and the
 connection string to match.
 
 ```text
-npm run db:check
 npm run db:init
+npm run db:check
 npm run dev
 ```
+
+If a pull introduces new database columns, rerun `npm run db:init` with the same
+`DATABASE_URL` before restarting. `npm run db:check` and server startup report missing
+schema objects. The initializer upgrades the schema in place and preserves saved data.
 
 ### Use the software
 
@@ -126,7 +130,7 @@ invalid input or Google provider failures.
 | `npm test`                  | jest + supertest |
 | `npm run lint` / `lint:fix` | eslint           |
 | `npm run format`            | prettier         |
-| `npm run db:check`          | test DB conn     |
+| `npm run db:check`          | check DB schema  |
 | `npm run db:init`           | apply DB schema  |
 
 ## Layout
@@ -299,7 +303,7 @@ prefix behavior remains for those accounts.
 
 ### Future self-hosting procedure
 
-The current milestone is local testing; follow [Setup](#setup) above. No external
+The current milestone is local testing; follow [Build and run](#build-and-run) above. No external
 hosting is being provisioned now. The steps below are for a later transfer to your
 own servers and domains.
 
@@ -322,7 +326,7 @@ Before directing traffic to a release:
 1. Confirm CI passed for the exact release revision and record the previous revision.
 2. Back up the intended database using the provider's backup tools or `pg_dump`;
    verify that the backup can be restored into a separate database.
-3. Run `npm run db:check`, then `npm run db:init` against the intended application
+3. Run `npm run db:init`, then `npm run db:check` against the intended application
    database. Initialization is repeatable and transactional; run it before starting
    code that expects new columns. It does not replace a backup or provide a down migration.
 4. Start the application behind HTTPS. `GET /health` returning `{ "status": "ok" }`

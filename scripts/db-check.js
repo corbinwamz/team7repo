@@ -1,14 +1,14 @@
-// Verifies DATABASE_URL works: `npm run db:check`
+// Verifies connectivity and the application schema: `npm run db:check`
 require('dotenv').config();
 const { pool } = require('../models/db');
+const checkDatabaseReadiness = require('../models/databaseReadiness');
 
-pool
-  .query('SELECT current_database() AS db, version()')
-  .then(({ rows }) => {
-    console.log(`Connected to "${rows[0].db}"\n${rows[0].version}`);
+checkDatabaseReadiness()
+  .then(({ database, version }) => {
+    console.log(`Connected to "${database}"\n${version}\nApplication schema is ready.`);
   })
   .catch((err) => {
-    console.error('DB connection failed:', err.message);
+    console.error('DB check failed:', err.message);
     process.exitCode = 1;
   })
   .finally(() => pool.end());
