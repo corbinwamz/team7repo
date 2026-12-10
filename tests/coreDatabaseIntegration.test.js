@@ -135,24 +135,29 @@ describeDatabase('core PostgreSQL integration', () => {
     });
   }
 
-  async function runInitializer() {
+  async function runDatabaseProcess(args) {
     const url = new URL(connectionString);
     url.searchParams.set('options', `-c search_path=${schemaName}`);
+    return execFileAsync(process.execPath, args, {
+      cwd: projectRoot,
+      env: {
+        ...process.env,
+        DATABASE_URL: url.toString(),
+        NODE_ENV: 'test',
+        PGOPTIONS: `-c search_path=${schemaName}`,
+        PORT: '0',
+      },
+      timeout: 15000,
+    });
+  }
+
+  async function runInitializer() {
     // Invoke the same npm lifecycle command on Windows and POSIX without a shell.
     // npm_execpath is provided by the outer `npm test` invocation.
     const npmCli = process.env.npm_execpath;
     if (!npmCli) throw new Error('Run these tests through npm test.');
     try {
-      await execFileAsync(process.execPath, [npmCli, 'run', 'db:init'], {
-        cwd: projectRoot,
-        env: {
-          ...process.env,
-          DATABASE_URL: url.toString(),
-          NODE_ENV: 'test',
-          PGOPTIONS: `-c search_path=${schemaName}`,
-        },
-        timeout: 15000,
-      });
+      await runDatabaseProcess([npmCli, 'run', 'db:init']);
     } catch {
       // Child-process errors contain its environment/arguments; keep credentials private.
       throw new Error('npm run db:init failed in the isolated test schema.');
@@ -170,6 +175,12 @@ describeDatabase('core PostgreSQL integration', () => {
         ])
       ).rows,
     ).toEqual([]);
+    await expect(runDatabaseProcess(['scripts/db-check.js'])).rejects.toMatchObject({
+      code: 1,
+      stderr: expect.stringContaining(
+        'Missing: activities, attendance, comments, user_avatars, users.',
+      ),
+    });
     await runInitializer();
     const tables = await mockClient.query(
       'SELECT tablename FROM pg_tables WHERE schemaname = $1 ORDER BY tablename',
@@ -199,6 +210,60 @@ describeDatabase('core PostgreSQL integration', () => {
       expect.objectContaining({ id: comment.id, message: 'Keep this comment.' }),
     ]);
   }, 40000);
+
+  test('rejects a pre-upgrade schema until db:init restores the feed and profile', async () => {
+    await initialize();
+    const user = await createUser();
+    const activity = await createActivity(user.id);
+    await Attendance.setGoing(activity.id, user.id);
+    const comment = await Comment.create({
+      activityId: activity.id,
+      authorId: user.id,
+      message: 'Keep this discussion.',
+    });
+    // Reproduce the older development database without touching the application database.
+    await mockClient.query(`
+      ALTER TABLE activities DROP COLUMN capacity, DROP COLUMN category, DROP COLUMN cover_url;
+      ALTER TABLE users DROP COLUMN biography, DROP COLUMN interests, DROP COLUMN major;
+    `);
+    await expect(Activity.list()).rejects.toMatchObject({ code: '42703' });
+    await expect(User.findPublicById(user.id)).rejects.toMatchObject({ code: '42703' });
+
+    const expectedRemedy = expect.stringContaining('Run npm run db:init');
+    await expect(runDatabaseProcess(['scripts/db-check.js'])).rejects.toMatchObject({
+      code: 1,
+      stderr: expectedRemedy,
+    });
+    await expect(runDatabaseProcess(['server.js'])).rejects.toMatchObject({
+      code: 1,
+      stderr: expectedRemedy,
+      stdout: expect.not.stringContaining('Listening on'),
+    });
+    await expect(Activity.list()).rejects.toMatchObject({ code: '42703' });
+
+    await runInitializer();
+    await expect(runDatabaseProcess(['scripts/db-check.js'])).resolves.toMatchObject({
+      stdout: expect.stringContaining('Application schema is ready.'),
+    });
+    await expect(Activity.list()).resolves.toEqual([
+      expect.objectContaining({
+        id: activity.id,
+        category: 'Other',
+        coverUrl: null,
+        capacity: null,
+        goingCount: 1,
+      }),
+    ]);
+    await expect(User.findPublicById(user.id)).resolves.toMatchObject({
+      id: user.id,
+      biography: '',
+      interests: '',
+      major: '',
+    });
+    await expect(Comment.listByActivity(activity.id)).resolves.toEqual([
+      expect.objectContaining({ id: comment.id, message: comment.message }),
+    ]);
+  }, 60000);
 
   describe('core relationships and model persistence', () => {
     beforeEach(initialize);
